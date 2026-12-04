@@ -3,110 +3,156 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fretboard">
+<meta name="theme-color" content="#0e6b66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Fretboard Drills</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: drill tabs, one big prompt, the neck, answer buttons, then your weak notes. Rosewood neck, nickel frets. */
+/* Layout: mode tabs, level card, one big prompt, the neck (sideways on wide screens, upright on phones), answers, then progress. */
 :root {
   --bg: #eef0ec; --surface: #ffffff; --ink: #1a1f1d; --muted: #5d6662; --line: #d5dad5;
   --accent: #0e6b66; --accent-ink: #ffffff; --good: #1f7a3a; --bad: #b42318; --hint: #b45309;
-  --wood: #3b2a22; --wood-2: #4a352b; --fret: #b9bec4; --string: #d9cfa8; --inlay: #e8e2d4;
+  --wood: #3b2a22; --wood-2: #4a352b; --wood-win: #6b4f3e; --fret: #b9bec4; --string: #d9cfa8; --inlay: #e8e2d4;
   --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+@media (prefers-color-scheme: dark) { :root {
   --bg: #111513; --surface: #1a1f1d; --ink: #e8ece9; --muted: #98a29d; --line: #2d3431;
   --accent: #4fb3a8; --accent-ink: #0a1413; --good: #4cc276; --bad: #f97066; --hint: #f5a524;
-  --wood: #2a1e18; --wood-2: #35261f; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #111513; --surface: #1a1f1d; --ink: #e8ece9; --muted: #98a29d; --line: #2d3431;
-  --accent: #4fb3a8; --accent-ink: #0a1413; --good: #4cc276; --bad: #f97066; --hint: #f5a524;
-  --wood: #2a1e18; --wood-2: #35261f; color-scheme: dark }
+  --wood: #2a1e18; --wood-2: #35261f; --wood-win: #5a4232; color-scheme: dark } }
 * { box-sizing: border-box }
-body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45 }
-.wrap { max-width: 900px; margin: 0 auto; padding-block: 20px 48px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px }
-header h1 { font-family: var(--display); font-weight: 700; font-size: 2.4rem; margin: 0; line-height: 1 }
-header p { margin: 4px 0 0; color: var(--muted); max-width: 65ch }
+[hidden] { display: none !important }
+.wrap > * { min-width: 0 }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45 }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: max(14px, env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px }
+header h1 { font-family: var(--display); font-weight: 700; font-size: 2.2rem; margin: 0; line-height: 1 }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 65ch; font-size: .9rem }
 .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600 }
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
-button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px; touch-action: manipulation }
 button:hover { border-color: var(--accent) }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button:disabled { opacity: .45; cursor: default }
 button.chip { border-radius: 999px; padding: 4px 12px; font-size: .9rem }
 button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
 .tabs button { font-family: var(--display); font-size: 1.15rem; font-weight: 600; padding: 6px 14px }
-.prompt { font-family: var(--display); font-size: 2rem; font-weight: 700; line-height: 1.1; min-height: 2.3rem }
+.prompt { font-family: var(--display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; min-height: 2.2rem }
 .prompt em { font-style: normal; color: var(--accent) }
 .sub { color: var(--muted); min-height: 1.4em; font-size: .95rem }
 .sub.good { color: var(--good) } .sub.bad { color: var(--bad) }
+.spacer { flex: 1 }
+
+/* neck */
 .neck-wrap { overflow-x: auto; padding-bottom: 4px }
-.neck { display: grid; grid-template-columns: 28px 44px repeat(12, minmax(46px, 1fr)); min-width: 640px; user-select: none }
-.neck .fnum { text-align: center; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-bottom: 2px }
-.neck .fnum.mk { color: var(--ink); font-weight: 700 }
-.neck .sname { font-family: var(--display); font-weight: 700; font-size: 1.1rem; display: grid; place-items: center }
-.cell { position: relative; height: 40px; border: 0; border-radius: 0; padding: 0; background: var(--wood); border-right: 3px solid var(--fret); }
-.cell.open { background: var(--surface); border-right: 6px solid var(--inlay) }
-.cell::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--sw, 2px); background: var(--string); transform: translateY(-50%) }
+.neck { display: grid; user-select: none; -webkit-user-select: none }
+.neck.h { grid-template-columns: 30px repeat(var(--nf), minmax(38px, 1fr)); min-width: calc(30px + var(--nf) * 38px) }
+.neck.v { grid-template-columns: 30px repeat(var(--ns), 1fr); max-width: 420px; margin: 0 auto; width: 100% }
+.fnum { text-align: center; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; display: grid; place-items: center }
+.fnum.mk { color: var(--ink); font-weight: 700 }
+.sname { font-family: var(--display); font-weight: 700; font-size: 1.1rem; display: grid; place-items: center }
+.cell { position: relative; border: 0; border-radius: 0; padding: 0; background: var(--wood) }
+.h .cell { height: 40px; border-right: 3px solid var(--fret) }
+.v .cell { height: 36px; border-bottom: 3px solid var(--fret) }
+.cell.open { background: var(--surface) }
+.h .cell.open { border-right: 6px solid var(--inlay) }
+.v .cell.open { border-bottom: 6px solid var(--inlay) }
+.cell.win { background: var(--wood-win) }
+.cell::before { content: ""; position: absolute; background: var(--string) }
+.h .cell::before { left: 0; right: 0; top: 50%; height: var(--sw, 2px); transform: translateY(-50%) }
+.v .cell::before { top: 0; bottom: 0; left: 50%; width: var(--sw, 2px); transform: translateX(-50%) }
 .cell.open::before { background: var(--muted); opacity: .5 }
-.cell:hover { background: var(--wood-2); border-color: var(--fret) }
-.cell.open:hover { background: var(--bg) }
-.cell .dot { position: absolute; inset: 50% auto auto 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); border-radius: 50%;
-  display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .95rem; z-index: 1 }
+@media (hover: hover) { .cell:hover { background: var(--wood-2) } .cell.open:hover { background: var(--bg) } }
+.dot { position: absolute; inset: 50% auto auto 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .92rem; z-index: 1; line-height: 1 }
 .dot.q { background: var(--accent); color: var(--accent-ink) }
 .dot.ok { background: var(--good); color: #fff }
 .dot.no { background: var(--bad); color: #fff }
 .dot.hint { border: 2px dashed var(--hint); color: var(--hint); background: var(--surface) }
-.dot.name { color: var(--inlay); font-weight: 500; font-size: .85rem }
+.dot.name { color: var(--inlay); font-weight: 500; font-size: .8rem }
 .cell.open .dot.name { color: var(--muted) }
-.inlays { display: grid; grid-template-columns: 28px 44px repeat(12, minmax(46px, 1fr)); min-width: 640px; height: 14px }
-.inlays span { display: grid; place-items: center; font-size: 10px; color: var(--muted) }
-.answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px }
-.answers button { font-family: var(--display); font-size: 1.3rem; font-weight: 700; padding: 8px 0 }
+.mkdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin-left: 3px; vertical-align: middle }
+
+.answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px }
+.answers.wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+.answers button { font-family: var(--display); font-size: 1.3rem; font-weight: 700; padding: 10px 0 }
+.answers.wide button { font-size: 1.1rem; padding: 10px 8px }
 .answers button.ok { background: var(--good); color: #fff; border-color: var(--good) }
 .answers button.no { background: var(--bad); color: #fff; border-color: var(--bad) }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px }
-.score { display: flex; gap: 18px; flex-wrap: wrap; font-variant-numeric: tabular-nums }
-.score b { font-family: var(--display); font-size: 1.6rem }
-.weak { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px }
-.weak div { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; display: grid }
-.weak b { font-family: var(--display); font-size: 1.2rem }
-.weak small { color: var(--muted); font-variant-numeric: tabular-nums }
-.weak .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden }
-.weak .bar i { display: block; height: 100% }
-.spacer { flex: 1 }
-.lvtitle { font-family: var(--display); font-size: 1.4rem; font-weight: 700 }
+.lvtitle { font-family: var(--display); font-size: 1.45rem; font-weight: 700; line-height: 1.1 }
 .lvbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden }
 .lvbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s }
-.banner { background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 10px 14px; font-family: var(--display); font-size: 1.5rem; font-weight: 700 }
-footer { color: var(--muted); font-size: .88rem; max-width: 65ch }
+.banner { background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 10px 14px; font-family: var(--display); font-size: 1.4rem; font-weight: 700 }
+.score { display: flex; gap: 18px; flex-wrap: wrap; font-variant-numeric: tabular-nums }
+.score b { font-family: var(--display); font-size: 1.5rem }
+.units { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px }
+.units div { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; display: grid; font-size: .85rem }
+.units b { font-family: var(--display); font-size: 1.05rem; font-weight: 600 }
+.units small { color: var(--muted); font-variant-numeric: tabular-nums }
+.units .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden }
+.units .bar i { display: block; height: 100% }
+.units .done { border-color: var(--good) }
+details.levels summary { cursor: pointer; font-weight: 600 }
+.lvlist { display: grid; gap: 4px; margin-top: 8px }
+.lvlist h4 { margin: 8px 0 2px; font-family: var(--display); font-size: 1.1rem }
+.lvlist button { text-align: left; display: flex; gap: 8px; align-items: center; padding: 6px 10px }
+.lvlist button .st { margin-left: auto; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums }
+.lvlist button.cur { border-color: var(--accent); border-width: 2px }
+.week { display: flex; gap: 4px }
+.week span { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); display: grid; place-items: center; font-size: .75rem; color: var(--muted) }
+.week span.on { background: var(--good); color: #fff; border-color: var(--good) }
+.week span.today { outline: 2px solid var(--accent) }
+.bpm { font-family: var(--display); font-size: 1.6rem; font-weight: 700; min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums }
+.beat { width: 14px; height: 14px; border-radius: 50%; background: var(--line) }
+.beat.on { background: var(--accent) }
+footer { color: var(--muted); font-size: .85rem; max-width: 65ch }
 footer p { margin: 0 0 6px }
+@media (max-width: 640px) { .prompt { font-size: 1.55rem } header h1 { font-size: 1.8rem } header p { display: none } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Fretboard Drills</h1>
-    <p>Learn the neck step by step: note names first, then octaves, intervals and the major scale. The order follows Barrett Tagliarino's <i>Guitar Fretboard Workbook</i>; the drills are my own.</p>
+    <p>Learn the neck the way Barrett Tagliarino's <i>Guitar Fretboard Workbook</i> teaches it: shapes first, then note names, scales, intervals and arpeggios. Adapted for bass; the drills are my own.</p>
   </header>
 
-  <div class="row tabs" id="tabs"></div>
+  <div class="row tabs" id="modes">
+    <button data-mode="drill">Drills</button><button data-mode="instr">With instrument</button><button data-mode="week">Note of the week</button>
+  </div>
   <div class="row">
-    <button class="chip" id="modePath">Path</button><button class="chip" id="modeFree">Free practice</button>
-    <span class="label" style="margin-left:10px">Instrument</span><button class="chip" data-inst="bass">Bass</button><button class="chip" data-inst="guitar">Guitar</button>
+    <button class="chip" data-inst="bass">Bass</button><button class="chip" data-inst="guitar">Guitar</button>
     <button class="chip" id="names">Show names</button>
   </div>
-  <div class="row" id="manual">
-    <span class="label">Strings</span><span class="row" id="strings"></span>
-    <span class="label" style="margin-left:10px">Notes</span><button class="chip" id="naturals">Naturals only</button>
-  </div>
+
   <section class="panel" id="levelPanel">
-    <div class="row"><span class="label" id="levelNum"></span><span class="spacer"></span><button id="lvBack">Back a level</button><button id="lvSkip">Skip level</button></div>
+    <div class="row"><span class="label" id="levelNum"></span><span class="spacer"></span><button id="testOut">Test out</button></div>
     <div class="lvtitle" id="levelTitle"></div>
     <div class="lvbar"><i id="lvFill"></i></div>
     <div class="sub" id="levelHow"></div>
+    <details class="levels" id="levels"><summary>All levels</summary><div class="lvlist" id="lvlist"></div></details>
+  </section>
+  <section class="panel" id="weekPanel" hidden>
+    <div class="lvtitle" id="weekTitle"></div>
+    <div class="sub">One note a week, A first. Each day, find every place it sits on the neck. Then play each one on your instrument and say where it is.</div>
+    <div class="week" id="weekDays"></div>
+  </section>
+  <section class="panel" id="metroPanel" hidden>
+    <div class="row">
+      <button id="metroGo">Start click</button>
+      <button id="bpmDown" aria-label="slower">−</button><span class="bpm" id="bpm"></span><button id="bpmUp" aria-label="faster">+</button><span class="label">bpm</span>
+      <span class="row" id="beats"><span class="beat"></span><span class="beat"></span><span class="beat"></span><span class="beat"></span></span>
+    </div>
+    <div class="sub" id="metroHow">Play the task on your instrument with the click, then check the answer and say how it went. Two clean runs in a row: 5 bpm faster.</div>
   </section>
   <div class="banner" id="banner" role="status" hidden></div>
 
@@ -114,20 +160,21 @@ footer p { margin: 0 0 6px }
     <div class="prompt" id="prompt"></div>
     <div class="sub" id="sub"></div>
   </div>
-  <div class="neck-wrap"><div class="neck" id="neck"></div><div class="inlays" id="inlays"></div></div>
+  <div class="neck-wrap" id="neckWrap"><div class="neck" id="neck"></div></div>
   <div class="answers" id="answers"></div>
-  <div class="row"><button id="skip">Skip / show me</button></div>
+  <div class="row" id="tools"><button id="skip">Show me</button><button id="hint" hidden>Hint</button></div>
 
-  <section class="panel">
+  <section class="panel" id="statsPanel">
     <div class="score" id="score"></div>
-    <span class="label" id="weakLabel">Your notes in this drill: weakest first</span>
-    <div class="weak" id="weak"></div>
-    <div class="row"><button id="reset">Reset stats for this level</button></div>
+    <span class="label">This level: weakest first</span>
+    <div class="units" id="units"></div>
+    <div class="row"><button id="reset">Reset this level</button></div>
   </section>
 
   <footer>
-    <p><b>Path</b> moves you on by itself: a level is done when every note in it is learned (a few right answers in a row, each fast enough). Learned notes stay learned, also when the next string joins. <b>Free practice</b> lets you pick drill, strings and notes yourself; it counts toward the path too.</p>
-    <p>Notes you miss or answer slowly come up more often, but you never lose them. Stats stay in this browser.</p>
+    <p><b>Drills</b> move you on by themselves: a level is done when every item in it is learned (a few right answers in a row, each fast enough). Learned items stay learned. Misses and slow answers only bring an item back more often. Know a level already? <b>Test out</b>: one run with no mistakes skips it.</p>
+    <p><b>With instrument</b> gives you a task to play to a click. You check yourself against the answer. <b>Note of the week</b> is the book's daily habit: one natural note, every place on the neck.</p>
+    <p>Progress stays in this browser. On a phone, add the page to your home screen so it is kept.</p>
   </footer>
 </div>
 
@@ -136,309 +183,532 @@ const $ = (s) => document.querySelector(s)
 const NAMES = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B']
 const SHORT = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 const NATURAL = [0, 2, 4, 5, 7, 9, 11]
-const TUN = { bass: [['G', 43], ['D', 38], ['A', 33], ['E', 28]], guitar: [['e', 64], ['B', 59], ['G', 55], ['D', 50], ['A', 45], ['E', 40]] }
-const FRETS = 12, MARKS = [3, 5, 7, 9, 12]
-const INTERVALS = [[3, 'minor 3rd'], [4, 'major 3rd'], [5, 'perfect 4th'], [7, 'perfect 5th'], [9, 'major 6th'], [10, 'minor 7th'], [11, 'major 7th'], [12, 'octave'], [2, 'major 2nd']]
-const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12], DEGREES = ['1', '2', '3', '4', '5', '6', '7', '8']
-const DRILLS = [
-  { id: 'name', title: 'Name the fret' }, { id: 'find', title: 'Find every' }, { id: 'oct', title: 'Octaves' },
-  { id: 'int', title: 'Intervals' }, { id: 'scale', title: 'Major scale' },
-]
+const LETTERS = 'CDEFGAB', LETTER_PC = [0, 2, 4, 5, 7, 9, 11]
+const MAJ_NAME = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
+const MIN_NAME = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B']
+// strings low to high
+const TUN = { bass: [['E', 28], ['A', 33], ['D', 38], ['G', 43]], guitar: [['E', 40], ['A', 45], ['D', 50], ['G', 55], ['B', 59], ['e', 64]] }
+const FRETS = 15, MARKS = [3, 5, 7, 9, 12, 15]
+const INTERVALS = [[1, 'm2', 'minor 2nd'], [2, 'M2', 'major 2nd'], [3, 'm3', 'minor 3rd'], [4, 'M3', 'major 3rd'], [5, 'P4', 'perfect 4th'], [6, 'TT', 'tritone'],
+  [7, 'P5', 'perfect 5th'], [8, 'm6', 'minor 6th'], [9, 'M6', 'major 6th'], [10, 'm7', 'minor 7th'], [11, 'M7', 'major 7th'], [12, 'P8', 'octave']]
+// semitones, letter steps (for spelling), degree labels
+const SET = {
+  major: [[0, 2, 4, 5, 7, 9, 11], [0, 1, 2, 3, 4, 5, 6], ['1', '2', '3', '4', '5', '6', '7']],
+  minor: [[0, 2, 3, 5, 7, 8, 10], [0, 1, 2, 3, 4, 5, 6], ['1', '2', '♭3', '4', '5', '♭6', '♭7']],
+  majPent: [[0, 2, 4, 7, 9], [0, 1, 2, 4, 5], ['1', '2', '3', '5', '6']],
+  minPent: [[0, 3, 5, 7, 10], [0, 2, 3, 4, 6], ['1', '♭3', '4', '5', '♭7']],
+  maj: [[0, 4, 7], [0, 2, 4], ['1', '3', '5']], min: [[0, 3, 7], [0, 2, 4], ['1', '♭3', '5']],
+  dim: [[0, 3, 6], [0, 2, 4], ['1', '♭3', '♭5']], aug: [[0, 4, 8], [0, 2, 4], ['1', '3', '♯5']],
+  maj7: [[0, 4, 7, 11], [0, 2, 4, 6], ['1', '3', '5', '7']], m7: [[0, 3, 7, 10], [0, 2, 4, 6], ['1', '♭3', '5', '♭7']],
+  dom7: [[0, 4, 7, 10], [0, 2, 4, 6], ['1', '3', '5', '♭7']], m7b5: [[0, 3, 6, 10], [0, 2, 4, 6], ['1', '♭3', '♭5', '♭7']],
+  dim7: [[0, 3, 6, 9], [0, 2, 4, 6], ['1', '♭3', '♭5', '𝄫7']],
+}
+const CHORD = { maj: ['', 'major', MAJ_NAME], min: ['m', 'minor', MIN_NAME], dim: ['°', 'diminished', MIN_NAME], aug: ['+', 'augmented', MAJ_NAME],
+  maj7: ['maj7', 'major 7', MAJ_NAME], m7: ['m7', 'minor 7', MIN_NAME], dom7: ['7', 'dominant 7', MAJ_NAME], m7b5: ['m7♭5', 'minor 7 flat 5', MIN_NAME], dim7: ['°7', 'diminished 7', MIN_NAME] }
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV']
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
-
-function load() { try { const s = JSON.parse(localStorage.getItem('fretdrills')); return s && s.v === 2 ? s : null } catch { return null } }
-function save() { try { localStorage.setItem('fretdrills', JSON.stringify(S)) } catch {} }
-const S = load() || { v: 2, inst: 'bass', drill: 'name', strings: { bass: [3], guitar: [5] }, naturals: true, names: false, stats: {} }
-S.path ??= true; S.level ??= { bass: 0, guitar: 0 }
-const ALL = { bass: [3, 2, 1, 0], guitar: [5, 4, 3, 2, 1, 0] }
-// [drill, strings, naturals only]
-const LEVELS = {
-  bass: [['name', [3], true], ['name', [3, 2], true], ['name', [3, 2, 1], true], ['name', ALL.bass, true], ['name', ALL.bass, false],
-    ['find', ALL.bass, true], ['find', ALL.bass, false], ['oct', ALL.bass, true], ['int', ALL.bass, true], ['scale', ALL.bass, true]],
-  guitar: [['name', [5], true], ['name', [5, 4], true], ['name', [5, 4, 3], true], ['name', [5, 4, 3, 2], true], ['name', [5, 4, 3, 2, 1], true],
-    ['name', ALL.guitar, true], ['name', ALL.guitar, false], ['find', ALL.guitar, true], ['find', ALL.guitar, false],
-    ['oct', ALL.guitar, true], ['int', ALL.guitar, true], ['scale', ALL.guitar, true]],
+const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1])
+const mod12 = (x) => ((x % 12) + 12) % 12
+function spell(root, step, pc) {
+  const li = (LETTERS.indexOf(root[0]) + step) % 7
+  let d = mod12(pc - LETTER_PC[li]); if (d > 6) d -= 12
+  return LETTERS[li] + (d > 0 ? '♯'.repeat(d) : '♭'.repeat(-d)).replace('♭♭', '𝄫')
 }
-// a note is learned after this many right answers in a row, each under the time limit; once learned it stays learned
-const PASS = { name: [3, 3000], find: [2, 4000], oct: [3, 4000], int: [3, 4500], scale: [2, 3000] } // [right in a row, ms per answer]
-function cfg() {
-  if (S.path) { const [drill, strings, naturals] = LEVELS[S.inst][S.level[S.inst]]; return { drill, strings, naturals } }
-  return { drill: S.drill, strings: S.strings[S.inst].length ? S.strings[S.inst] : [TUN[S.inst].length - 1], naturals: S.naturals }
-}
-const D = () => cfg().drill
+const pcOf = (name) => mod12(LETTER_PC[LETTERS.indexOf(name[0])] + (name.includes('♯') ? 1 : 0) - (name.includes('♭') ? 1 : 0))
 
+/* ---------- state ---------- */
+const KEY = 'fretdrills'
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 3 ? s : null } catch { return null } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} }
+const S = load() || { v: 3, inst: 'bass', mode: 'drill', cur: { bass: 0, guitar: 0 }, done: { bass: {}, guitar: {} }, stats: {}, bpm: {}, clean: {}, week: { start: null, days: {} }, names: false }
+if (navigator.storage?.persist) navigator.storage.persist().catch(() => {})
+
+/* ---------- neck ---------- */
 const tun = () => TUN[S.inst]
-const active = () => cfg().strings
-const midiAt = (s, f) => tun()[s][1] + f
-const positions = (strs = active()) => strs.flatMap((s) => Array.from({ length: FRETS + 1 }, (_, f) => ({ s, f, m: midiAt(s, f) })))
-const allowedPc = (pc) => !cfg().naturals || NATURAL.includes(pc)
-/* A unit is one note in one drill: for 'name the fret' a note on one string (F on the E string),
-   for the other drills a note name. Stats belong to the unit, not to the level, so what you learned
-   on the E string still counts when the A string joins, and Path and Free practice share progress. */
-const perString = () => D() === 'name'
-const unitKey = (pc, s) => `${S.inst}:${D()}:${perString() ? s : '*'}:${pc}`
-const stat = (pc, s) => S.stats[unitKey(pc, s)] || { h: [], learned: false }
-function record(pc, ok, ms, s) {
-  const k = unitKey(pc, s), st = (S.stats[k] = S.stats[k] || { h: [], learned: false })
-  st.h.push([ok ? 1 : 0, Math.round(ms)]); if (st.h.length > 10) st.h.shift()
-  const [need, maxMs] = PASS[D()], tail = st.h.slice(-need)
-  if (tail.length === need && tail.every((r) => r[0] && r[1] <= maxMs)) st.learned = true
-  session.n++; if (ok) { session.ok++; session.ms.push(ms); session.streak++ } else session.streak = 0
-  session.best = Math.max(session.best, session.streak)
-  save()
-  if (S.path) checkLevel()
+const nStr = () => tun().length
+const midi = (s, f) => tun()[s][1] + f
+const allPos = (maxF = FRETS) => tun().flatMap((_, s) => Array.from({ length: maxF + 1 }, (_, f) => ({ s, f, m: midi(s, f) })))
+const strName = (s) => tun()[s][0] + ' string'
+const rootStrings = () => [0, 1]
+
+/* a scale or chord in one hand position: root under finger off+1, window of 5 frets */
+function inPosition(setId, rs, off) {
+  const [semis, steps, degs] = SET[setId]
+  const rf = off + 1 + Math.floor(Math.random() * (10 - off))
+  const root = { s: rs, f: rf, m: midi(rs, rf) }, lo = rf - off, hi = lo + 4
+  const targets = allPos().filter((p) => p.f >= lo && p.f <= hi && !(p.s === rs && p.f === rf))
+    .map((p) => ({ ...p, i: semis.indexOf(mod12(p.m - root.m)) })).filter((p) => p.i >= 0).map((p) => ({ ...p, txt: degs[p.i] }))
+  return { root, lo, hi, targets, rootMark: { ...root, cls: 'q', txt: '1' } }
 }
-function units(strs = active()) {
-  const m = new Map()
-  for (const p of positions(strs)) {
-    const pc = p.m % 12; if (!allowedPc(pc)) continue
-    const s = perString() ? p.s : null; m.set(`${s}:${pc}`, { s, pc })
+function spelled(setId, rootName) {
+  const [semis, steps] = SET[setId], pc = pcOf(rootName)
+  return semis.map((x, i) => spell(rootName, steps[i], mod12(pc + x)))
+}
+
+/* ---------- levels ---------- */
+/* Each level: units (what gets learned), make(unit) -> question, need/ms (learned = need right in a row, each under ms per answer). */
+const nat = (pc) => NATURAL.includes(pc)
+const noteOpts = (pcs, long) => pcs.map((pc) => ({ v: pc, label: long ? NAMES[pc] : SHORT[pc] }))
+const landmarks = (s, except) => [0, 5, 7, 12].filter((f) => f !== except).map((f) => ({ s, f, cls: 'hint', txt: SHORT[midi(s, f) % 12] }))
+
+function nameLevel(id, title, how, accidentals) {
+  return {
+    id, part: 'A', title, how, need: 3, ms: 3000,
+    units: () => tun().flatMap((_, s) => (accidentals ? [1, 3, 6, 8, 10] : NATURAL).map((pc) => `${s}:${pc}`)),
+    label: (u) => { const [s, pc] = u.split(':').map(Number); return `${SHORT[pc]} on ${tun()[s][0]}` },
+    make(u) {
+      const [s, pc] = u.split(':').map(Number)
+      const at = pick(allPos(12).filter((p) => p.s === s && p.m % 12 === pc))
+      return { kind: 'pick', prompt: 'Which note is this?', marks: [{ ...at, cls: 'q', txt: '?' }], at,
+        options: noteOpts(accidentals ? [...Array(12).keys()] : NATURAL, accidentals), answer: pc, notes: true,
+        hint: () => landmarks(s, at.f),
+        reveal: () => [{ ...at, cls: 'ok', txt: SHORT[pc] }],
+        after: `${NAMES[pc]}: fret ${at.f} on the ${strName(s)}.` }
+    },
+    instr() {
+      const s = pick(tun().map((_, i) => i)), pcs = shuffle(accidentals ? [1, 3, 6, 8, 10] : NATURAL).slice(0, 4)
+      const reveal = pcs.map((pc) => { const p = allPos(12).find((q) => q.s === s && q.m % 12 === pc); return { ...p, cls: 'hint', txt: SHORT[pc] } })
+      return { text: `On the ${strName(s)}, play <em>${pcs.map((pc) => SHORT[pc]).join(' · ')}</em>, one per click. Say each name.`, show: [], reveal }
+    },
   }
-  return [...m.values()]
 }
-const learned = (u) => stat(u.pc, u.s).learned
-function levelLabel(i) {
-  const [drill, strings, nat] = LEVELS[S.inst][i]
-  const title = DRILLS.find((d) => d.id === drill).title
-  const strTxt = ['name', 'find'].includes(drill) ? ` · ${strings.map((s) => TUN[S.inst][s][0]).join(' ')} string${strings.length > 1 ? 's' : ''}` : ''
-  return `${title}${strTxt} · ${nat ? 'naturals' : 'all notes'}`
+function scaleLevel(id, title, how, setId, minorStep) {
+  return {
+    id, part: 'B', title, how, need: 2, ms: 3000,
+    units: () => rootStrings().flatMap((rs) => [0, 1, 2, 3].map((off) => `${rs}:${off}`)),
+    label: (u) => { const [rs, off] = u.split(':').map(Number); return `root on ${tun()[rs][0]}, finger ${off + 1}` },
+    make(u) {
+      const [rs, off] = u.split(':').map(Number), P = inPosition(setId, rs, off)
+      const name = (setId === 'minor' ? MIN_NAME : MAJ_NAME)[P.root.m % 12], kind = setId === 'major' ? 'major' : 'natural minor'
+      const q = { kind: 'tap', prompt: `<em>${name} ${kind}</em> in position ${ROMAN[P.lo]}: tap every scale note`, marks: [P.rootMark], targets: P.targets, win: [P.lo, P.hi],
+        after: spelled(setId, name).join(' '),
+        instr: `<em>${name} ${kind}</em> in position ${ROMAN[P.lo]} (frets ${P.lo}–${P.hi}): from the lowest root up to the highest note, down to the lowest, back to the root. Two notes per click.` }
+      if (minorStep) {
+        const relPc = mod12(P.root.m + 3), relName = spell(name, 2, relPc)
+        q.then = () => ({ kind: 'tap', prompt: `Now tap every <em>${relName}</em> in the window: the root of the relative major, ${relName} major`,
+          marks: [P.rootMark, ...P.targets.map((p) => ({ ...p, cls: 'name', txt: p.txt }))],
+          targets: allPos().filter((p) => p.f >= P.lo && p.f <= P.hi && p.m % 12 === relPc).map((p) => ({ ...p, txt: 'R' })), win: [P.lo, P.hi],
+          after: `${name} minor and ${relName} major share the same notes.` })
+      }
+      return q
+    },
+  }
 }
-function whatsNew(a, b) {
-  const [d1, s1, n1] = LEVELS[S.inst][a], [d2, s2, n2] = LEVELS[S.inst][b]
-  if (d1 !== d2) return `New drill: ${DRILLS.find((d) => d.id === d2).title}`
-  const added = s2.filter((s) => !s1.includes(s))
-  if (added.length) return `${added.map((s) => TUN[S.inst][s][0]).join(' and ')} string unlocked`
-  if (n1 && !n2) return 'Sharps and flats unlocked'
-  return 'Next level'
+function chordLevel(id, part, title, how, types) {
+  return {
+    id, part, title, how, need: 3, ms: 3000,
+    units: () => types,
+    label: (u) => CHORD[u][1],
+    make(u) {
+      const P = inPosition(u, pick(rootStrings()), Math.floor(Math.random() * 4)), name = CHORD[u][2][P.root.m % 12] + CHORD[u][0]
+      return { kind: 'tap', prompt: `<em>${name}</em> arpeggio in position ${ROMAN[P.lo]}: tap every chord tone`, marks: [P.rootMark], targets: P.targets, win: [P.lo, P.hi],
+        after: `${name} = ${spelled(u, CHORD[u][2][P.root.m % 12]).join(' ')}`,
+        instr: `<em>${name}</em> arpeggio in position ${ROMAN[P.lo]} (frets ${P.lo}–${P.hi}): lowest root to the top, down to the bottom, back to the root. Two notes per click.` }
+    },
+  }
 }
-let bannerTimer = 0
-function banner(txt) { const el = $('#banner'); el.textContent = txt; el.hidden = false; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => (el.hidden = true), 5000) }
-function setLevel(i, msg) {
-  const from = S.level[S.inst], last = LEVELS[S.inst].length - 1
-  S.level[S.inst] = Math.max(0, Math.min(last, i)); save()
-  if (msg) banner(msg === true ? `Level up! ${whatsNew(from, S.level[S.inst])}.` : msg)
+
+const LEVELS = [
+  { id: 'shapes', part: 'A', title: 'Octave and unison shapes', how: 'Shapes before names: find every copy of a note without naming it.', need: 3, ms: 3000,
+    units: () => tun().flatMap((_, s) => [0, 1, 2].map((z) => `${s}:${z}`)),
+    label: (u) => { const [s, z] = u.split(':').map(Number); return `${tun()[s][0]}, frets ${['0–4', '5–8', '9–12'][z]}` },
+    make(u) {
+      const [s, z] = u.split(':').map(Number), [a, b] = [[0, 4], [5, 8], [9, 12]][z]
+      const at = pick(allPos(12).filter((p) => p.s === s && p.f >= a && p.f <= b))
+      return { kind: 'tap', nameless: true, prompt: 'Tap every other place this same note sits (frets 0–12)', marks: [{ ...at, cls: 'q', txt: '●' }],
+        targets: allPos(12).filter((p) => p.m % 12 === at.m % 12 && !(p.s === at.s && p.f === at.f)).map((p) => ({ ...p, txt: p.m === at.m ? '=' : p.m > at.m ? '↑' : '↓' })),
+        after: '= same pitch (unison), ↑↓ an octave up or down.',
+        instr: 'Play this note, then every octave and unison copy of it, one per click. No names yet, just the shapes.' }
+    } },
+  { id: 'alphabet', part: 'A', title: 'The alphabet and the two half steps', how: 'Seven letters, and only B–C and E–F are half steps.', need: 2, ms: 4000,
+    units: () => [...'ABCDEFG'].flatMap((l) => [`${l}:up`, `${l}:down`]),
+    label: (u) => { const [l, d] = u.split(':'); return `${d === 'up' ? 'after' : 'before'} ${l}` },
+    make(u) {
+      const [l, d] = u.split(':'), i = LETTERS.indexOf(l), nx = LETTERS[(i + (d === 'up' ? 1 : 6)) % 7]
+      const [lo, hi] = d === 'up' ? [l, nx] : [nx, l], step = mod12(pcOf(hi) - pcOf(lo))
+      return { kind: 'pick', noNeck: true, prompt: `Which natural note comes ${d === 'up' ? 'after' : 'before'} <em>${l}</em>?`,
+        options: [...'ABCDEFG'].map((x) => ({ v: x, label: x })), answer: nx,
+        then: () => ({ kind: 'pick', noNeck: true, prompt: `<em>${lo} → ${hi}</em>: half step or whole step?`, wide: true,
+          options: [{ v: 1, label: 'Half step (1 fret)' }, { v: 2, label: 'Whole step (2 frets)' }], answer: step,
+          after: step === 1 ? `${lo}–${hi} is one of the two half steps.` : `${lo}–${hi} is a whole step.` }) }
+    },
+    instr() {
+      const l = pick([...'ABCDEFG']), i = LETTERS.indexOf(l), up = Array.from({ length: 8 }, (_, k) => LETTERS[(i + k) % 7])
+      return { text: `Say the naturals from <em>${l}</em> up to ${l} and back down, one per click. Lean on the half steps B–C and E–F.`, show: [], reveal: [], answer: `${up.join(' ')} · ${up.slice().reverse().join(' ')}` }
+    } },
+  { id: 'string', part: 'A', title: 'Naturals along one string', how: 'Count up from the open string, or down from fret 12 (same note as open).', need: 2, ms: 3000,
+    units: () => tun().flatMap((_, s) => [`${s}:up`, `${s}:down`]),
+    label: (u) => { const [s, d] = u.split(':'); return `${tun()[s][0]} ${d === 'up' ? 'up' : 'down'}` },
+    make(u) {
+      const [s0, d] = u.split(':'), s = Number(s0), up = d === 'up'
+      const frets = Array.from({ length: 13 }, (_, f) => f).filter((f) => nat(midi(s, f) % 12))
+      const start = up ? 0 : 12, order = (up ? frets : frets.slice().reverse()).filter((f) => f !== start)
+      return { kind: 'tap', ordered: true, prompt: `Tap the naturals on the <em>${strName(s)}</em>, ${up ? 'from the open string up to fret 12' : 'from fret 12 down to the open string'}`,
+        marks: [{ s, f: start, cls: 'q', txt: SHORT[midi(s, start) % 12] }], targets: order.map((f) => ({ s, f, m: midi(s, f), txt: SHORT[midi(s, f) % 12] })),
+        instr: `Play the naturals on the <em>${strName(s)}</em> from the open string up to fret 12 and back, one per click. Say each name.` }
+    } },
+  nameLevel('name', 'Name the note: naturals', 'Count from the open string, from fret 12, or from a landmark: fret 5 = the next open string, fret 7 on G = D.'),
+  nameLevel('acc', 'Name the note: sharps and flats', 'Every sharp is also a flat: F♯ = G♭. Count from the natural next to it.', true),
+  { id: 'position', part: 'A', title: 'Find a note in a position', how: 'Stay in one hand position: four frets, index finger on the first. No shifting.', need: 2, ms: 3500,
+    units: () => [...Array(12).keys()].map(String), label: (u) => NAMES[u],
+    make(u) {
+      const pc = Number(u)
+      for (;;) {
+        const lo = 1 + Math.floor(Math.random() * 12), hi = lo + 3
+        const targets = allPos().filter((p) => p.f >= lo && p.f <= hi && p.m % 12 === pc).map((p) => ({ ...p, txt: SHORT[pc] }))
+        if (targets.length) return { kind: 'tap', prompt: `Find every <em>${NAMES[pc]}</em> in position ${ROMAN[lo]} (frets ${lo}–${hi})`, marks: [], targets, win: [lo, hi],
+          instr: `Stay in position ${ROMAN[lo]} (frets ${lo}–${hi}): play every <em>${NAMES[pc]}</em> you can reach, one per click. Say the string and fret.` }
+      }
+    } },
+  { id: 'scale1', part: 'B', title: 'Major scale on one string', how: 'Whole, whole, half, whole, whole, whole, half. Each letter once.', need: 2, ms: 3000,
+    units: () => [...Array(12).keys()].map(String), label: (u) => `${MAJ_NAME[u]} major`,
+    make(u) {
+      const pc = Number(u), at = pick(allPos(4).filter((p) => p.m % 12 === pc)), name = MAJ_NAME[pc], [semis, , degs] = SET.major
+      const top = at.f + 12 <= FRETS ? 8 : 7
+      const targets = [...semis.slice(1), 12].slice(0, top - 1).map((x, i) => ({ s: at.s, f: at.f + x, m: at.m + x, txt: i === 6 ? '8' : degs[i + 1] }))
+      return { kind: 'tap', ordered: true, prompt: `<em>${name} major</em> on the ${strName(at.s)}: tap degrees 2 to ${top} in order`, marks: [{ ...at, cls: 'q', txt: '1' }], targets,
+        after: spelled('major', name).concat(name).join(' '),
+        instr: `Play <em>${name} major</em> up and down the ${strName(at.s)}, two notes per click. Say the names.` }
+    } },
+  scaleLevel('scalePos', 'Major scale in one position', 'Play the whole scale without moving your hand. The given root is 1.', 'major'),
+  scaleLevel('minor', 'Natural minor and its relative major', 'Whole, half, whole, whole, half, whole, whole. Its ♭3 is the root of the relative major.', 'minor', true),
+  { id: 'penta', part: 'B', title: 'Pentatonic scales', how: 'Major pentatonic: no 4, no 7. Minor pentatonic: no 2, no 6.', need: 2, ms: 3000,
+    units: () => ['majPent', 'minPent'].flatMap((t) => rootStrings().map((rs) => `${t}:${rs}`)),
+    label: (u) => { const [t, rs] = u.split(':'); return `${t === 'majPent' ? 'major' : 'minor'}, root on ${tun()[rs][0]}` },
+    make(u) {
+      const [t, rs] = u.split(':'), P = inPosition(t, Number(rs), Math.floor(Math.random() * 4))
+      const name = (t === 'majPent' ? MAJ_NAME : MIN_NAME)[P.root.m % 12], kind = t === 'majPent' ? 'major pentatonic' : 'minor pentatonic'
+      return { kind: 'tap', prompt: `<em>${name} ${kind}</em> in position ${ROMAN[P.lo]}: tap every note`, marks: [P.rootMark], targets: P.targets, win: [P.lo, P.hi],
+        after: spelled(t, name).join(' '),
+        instr: `<em>${name} ${kind}</em> in position ${ROMAN[P.lo]} (frets ${P.lo}–${P.hi}): lowest root up to the top, down to the bottom, back to the root. Two notes per click.` }
+    } },
+  { id: 'intName', part: 'C', title: 'Name the interval', how: 'Count up the major scale of the lower note, then adjust: one fret less = minor.', need: 3, ms: 4000,
+    units: () => INTERVALS.map((_, i) => String(i)), label: (u) => INTERVALS[u][2],
+    make(u) {
+      const [semi, , long] = INTERVALS[u]
+      for (;;) {
+        const root = pick(allPos(12)), cands = allPos().filter((p) => p.m === root.m + semi)
+        if (!cands.length) continue
+        const t = cands.sort((a, b) => Math.abs(a.f - root.f) - Math.abs(b.f - root.f))[0]
+        return { kind: 'pick', prompt: 'Which interval is this, from R up to ?', wide: false, marks: [{ ...root, cls: 'q', txt: 'R' }, { ...t, cls: 'q', txt: '?' }],
+          options: INTERVALS.map(([, sh, lg], i) => ({ v: i, label: sh, title: lg })), answer: Number(u),
+          reveal: () => [{ ...root, cls: 'q', txt: 'R' }, { ...t, cls: 'ok', txt: INTERVALS[u][1] }], after: `${long}: ${semi} frets.` }
+      }
+    },
+    instr() { return intFindInstr() } },
+  { id: 'intFind', part: 'C', title: 'Find every place an interval sits', how: 'Each interval has a few fixed shapes across strings. On bass: next string same fret = 4th, +2 frets = 5th.', need: 2, ms: 3500,
+    units: () => INTERVALS.map((_, i) => String(i)), label: (u) => INTERVALS[u][2],
+    make(u) {
+      const [semi, , long] = INTERVALS[u]
+      for (;;) {
+        const root = pick(allPos(12)), targets = allPos().filter((p) => p.m === root.m + semi).map((p) => ({ ...p, txt: INTERVALS[u][1] }))
+        if (targets.length) return { kind: 'tap', prompt: `Tap every <em>${long}</em> above R`, marks: [{ ...root, cls: 'q', txt: 'R' }], targets,
+          instr: `Play R, then the <em>${long}</em> above it in each place you know, one per click.` }
+      }
+    } },
+  chordLevel('triads', 'D', 'Triad arpeggios', 'Major 1 3 5, minor 1 ♭3 5, diminished 1 ♭3 ♭5, augmented 1 3 ♯5.', ['maj', 'min', 'dim', 'aug']),
+  { id: 'bass', part: 'D', title: 'Which note is in the bass', how: 'C/E means a C chord with E as the lowest note: the bassist plays E. 3rd in the bass = 1st inversion, 5th = 2nd.', need: 2, ms: 5000,
+    units: () => ['maj', 'min'].flatMap((q) => [0, 1, 2].map((i) => `${q}:${i}`)),
+    label: (u) => { const [q, i] = u.split(':'); return `${q === 'maj' ? 'major' : 'minor'}, ${['root pos.', '1st inv.', '2nd inv.'][i]}` },
+    make(u) {
+      const [q, i0] = u.split(':'), inv = Number(i0), c = chordSymbol(q, inv)
+      return { kind: 'tap', any: true, prompt: `Chord <em>${c.sym}</em>: tap a note the bass plays`, marks: [],
+        targets: allPos(12).filter((p) => p.m % 12 === c.bassPc).map((p) => ({ ...p, txt: c.bassName })),
+        then: () => ({ kind: 'pick', wide: true, prompt: `<em>${c.sym}</em>: which inversion is it?`, marks: [],
+          options: [{ v: 0, label: 'Root position' }, { v: 1, label: '1st inversion (3rd in bass)' }, { v: 2, label: '2nd inversion (5th in bass)' }], answer: inv,
+          after: `${c.sym}: ${c.tones.join(' ')} with ${c.bassName} in the bass.` }) }
+    },
+    instr() {
+      const cs = Array.from({ length: 4 }, () => chordSymbol(pick(['maj', 'min']), pick([0, 1, 2])))
+      return { text: `Play the bass note of each chord, one bar each (4 clicks): <em>${cs.map((c) => c.sym).join(' · ')}</em>`, show: [], reveal: [], answer: cs.map((c) => `${c.sym} → ${c.bassName}`).join(' · ') }
+    } },
+  chordLevel('sevenths', 'D', 'Seventh arpeggios', 'Add the 7th to the triad: maj7, m7, 7, m7♭5, °7.', ['maj7', 'm7', 'dom7', 'm7b5', 'dim7']),
+]
+const PARTS = { A: 'A · The neck', B: 'B · Scales', C: 'C · Intervals', D: 'D · Arpeggios' }
+function chordSymbol(q, inv) {
+  const root = (q === 'maj' ? MAJ_NAME : MIN_NAME)[Math.floor(Math.random() * 12)], tones = spelled(q, root)
+  const bassName = tones[inv], sym = root + (q === 'min' ? 'm' : '') + (inv ? '/' + bassName : '')
+  return { sym, bassName, bassPc: pcOf(bassName), tones }
 }
-function checkLevel() {
-  if (!units().every(learned)) return
-  const last = LEVELS[S.inst].length - 1
-  if (S.level[S.inst] < last) setLevel(S.level[S.inst] + 1, true)
-  else banner('Path complete. Keep it fresh in Free practice.')
+function intFindInstr() {
+  const q = LEVELS.find((l) => l.id === 'intFind').make(String(Math.floor(Math.random() * 12)))
+  return { text: q.instr, show: q.marks, reveal: q.targets.map((p) => ({ ...p, cls: 'hint' })) }
 }
-/* misses and slow answers make a note come up more often; they never take away 'learned' */
-function weakness(u) {
-  const { h: list, learned: done } = stat(u.pc, u.s)
-  if (!list.length) return 1.5
-  const acc = list.reduce((a, r) => a + r[0], 0) / list.length
-  const slow = list.filter((r) => r[0]).reduce((a, r) => a + r[1], 0) / Math.max(1, list.filter((r) => r[0]).length)
-  return (done ? 0.15 : 0.5) + (1 - acc) * 3 + Math.min(slow / 4000, 1)
+const WEEK_PCS = [9, 11, 0, 2, 4, 5, 7] // A B C D E F G
+const today = () => new Date().toLocaleDateString('en-CA')
+function weekInfo() {
+  if (!S.week.start) { S.week.start = today(); save() }
+  const days = Math.floor((new Date(today()) - new Date(S.week.start)) / 864e5)
+  return { pc: WEEK_PCS[Math.floor(days / 7) % 7], dayInWeek: days % 7, weekNo: Math.floor(days / 7) + 1 }
 }
-function pickUnit(us) {
-  const w = us.map(weakness), tot = w.reduce((a, b) => a + b, 0)
-  let r = Math.random() * tot
+const WEEK = { id: 'week', need: 1, ms: 4000, units: () => ['w'], label: () => 'note of the week',
+  make() {
+    const { pc } = weekInfo()
+    return { kind: 'tap', prompt: `Find every <em>${NAMES[pc]}</em> on the neck (frets 0–12)`, marks: [],
+      targets: allPos(12).filter((p) => p.m % 12 === pc).map((p) => ({ ...p, txt: SHORT[pc] })) }
+  } }
+
+/* ---------- progress ---------- */
+const lvIndex = () => Math.min(S.cur[S.inst], LEVELS.length - 1)
+const level = () => (S.mode === 'week' ? WEEK : LEVELS[lvIndex()])
+const ukey = (lv, u) => `${S.inst}:${lv.id}:${u}`
+const stat = (lv, u) => S.stats[ukey(lv, u)] || { h: [], learned: false }
+const learned = (lv, u) => stat(lv, u).learned
+function weakness(lv, u) {
+  const { h, learned: done } = stat(lv, u)
+  if (!h.length) return 1.5
+  const acc = h.reduce((a, r) => a + r[0], 0) / h.length, ok = h.filter((r) => r[0])
+  const slow = ok.reduce((a, r) => a + r[1], 0) / Math.max(1, ok.length)
+  return (done ? 0.15 : 0.6) + (1 - acc) * 3 + Math.min(slow / (lv.ms * 1.5), 1)
+}
+let lastU = null
+function pickUnit(lv) {
+  const us = lv.units().filter((u) => u !== lastU || lv.units().length < 2), w = us.map((u) => weakness(lv, u))
+  let r = Math.random() * w.reduce((a, b) => a + b, 0)
   for (let i = 0; i < us.length; i++) { r -= w[i]; if (r <= 0) return us[i] }
   return us.at(-1)
 }
-
-/* ---------- drills ---------- */
-let Q = null, session = { n: 0, ok: 0, ms: [], streak: 0, best: 0 }, lastPc = null, busy = false
-/* strings this path level added over the one before: half the questions go there */
-function newStrings() {
-  const i = S.level?.[S.inst] ?? 0
-  if (!S.path || i === 0) return []
-  const prev = LEVELS[S.inst][i - 1][1], cur = LEVELS[S.inst][i][1]
-  return cur.filter((s) => !prev.includes(s))
+let testOut = null, session = { n: 0, ok: 0, streak: 0, best: 0 }
+function record(lv, u, ok, ms) {
+  const k = ukey(lv, u), st = (S.stats[k] = S.stats[k] || { h: [], learned: false })
+  st.h.push([ok ? 1 : 0, Math.round(ms)]); if (st.h.length > 10) st.h.shift()
+  const tail = st.h.slice(-lv.need)
+  if (tail.length === lv.need && tail.every((r) => r[0] && r[1] <= lv.ms)) st.learned = true
+  session.n++; if (ok) { session.ok++; session.streak++ } else session.streak = 0
+  session.best = Math.max(session.best, session.streak)
+  if (lv === WEEK && ok) S.week.days[today()] = true
+  if (testOut) {
+    if (!ok || ms > lv.ms * 2) { testOut = null; banner('Test-out ended. Keep practising here: what you learned stays.') }
+    else if (--testOut.left === 0) { lv.units().forEach((x) => { const kk = ukey(lv, x); S.stats[kk] = S.stats[kk] || { h: [] }; S.stats[kk].learned = true }); testOut = null }
+  }
+  save(); if (lv !== WEEK) checkLevel(lv)
 }
-function newQ() {
-  busy = false
-  let pos = positions().filter((p) => allowedPc(p.m % 12))
-  const fresh = newStrings()
-  if (fresh.length && Math.random() < 0.5) pos = pos.filter((p) => fresh.includes(p.s))
-  const us = units([...new Set(pos.map((p) => p.s))])
-  const avail = us.filter((u) => `${u.s}:${u.pc}` !== lastPc || us.length < 3)
-  const u = pickUnit(avail.length ? avail : us), pc = u.pc; lastPc = `${u.s}:${u.pc}`
-  const at = pick(pos.filter((p) => p.m % 12 === pc && (u.s === null || p.s === u.s)))
-  const t0 = performance.now()
-  if (D() === 'name') Q = { pc, at, t0, marks: [{ ...at, cls: 'q', txt: '?' }] }
-  if (D() === 'find') {
-    Q = { pc, t0, targets: positions().filter((p) => p.m % 12 === pc), found: [], wrong: 0, marks: [] }
-  }
-  if (D() === 'oct') {
-    const tg = positions(tun().map((_, i) => i)).filter((p) => p.m === at.m + 12 || p.m === at.m - 12)
-    if (!tg.length) return newQ()
-    Q = { pc, at, t0, targets: tg, found: [], wrong: 0, marks: [{ ...at, cls: 'q', txt: SHORT[pc] }] }
-  }
-  if (D() === 'int') {
-    const opts = INTERVALS.filter(([semi]) => positions(tun().map((_, i) => i)).some((p) => p.m === at.m + semi))
-    if (!opts.length) return newQ()
-    const [semi, label] = pick(opts)
-    Q = { pc, at, t0, semi, label, targets: positions(tun().map((_, i) => i)).filter((p) => p.m === at.m + semi), marks: [{ ...at, cls: 'q', txt: 'R' }] }
-  }
-  if (D() === 'scale') {
-    const all = positions(tun().map((_, i) => i))
-    if (!all.some((p) => p.m === at.m + 12)) return newQ()
-    Q = { pc, at, t0, step: 1, wrong: 0, marks: [{ ...at, cls: 'q', txt: '1' }] }
-  }
-  render(); sub('')
+function checkLevel(lv) {
+  if (S.done[S.inst][lv.id] || !lv.units().every((u) => learned(lv, u))) return
+  S.done[S.inst][lv.id] = true
+  const i = LEVELS.indexOf(lv)
+  if (i === lvIndex()) {
+    const nx = LEVELS.findIndex((l, j) => j > i && !S.done[S.inst][l.id])
+    if (nx >= 0) { S.cur[S.inst] = nx; banner(`Level done! Next: ${LEVELS[nx].title}.`) }
+    else banner('Every level done. Keep it fresh: jump into any level from the list.')
+  } else banner(`${lv.title}: done.`)
+  save()
+}
+let bannerTimer = 0
+function banner(txt) { const el = $('#banner'); el.textContent = txt; el.hidden = false; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => (el.hidden = true), 5000) }
+
+/* ---------- drill engine ---------- */
+let Q = null, busy = false, timer = 0
+function ask() {
+  clearTimeout(timer); busy = false
+  if (S.mode === 'instr') return newTask()
+  const lv = level(), u = testOut ? pick(lv.units()) : pickUnit(lv); lastU = u
+  Q = Object.assign(lv.make(u), { u, lv, t0: performance.now(), wrong: 0, steps: 0, found: [] })
+  render(); sub(testOut ? `Test-out: ${testOut.left} to go, no mistakes.` : '')
 }
 function sub(t, cls = '') { const el = $('#sub'); el.textContent = t; el.className = 'sub ' + cls }
-function next(delay) { busy = true; setTimeout(newQ, delay) }
-
-function promptHtml() {
-  if (D() === 'name') return 'Which note is this?'
-  if (D() === 'find') return `Find every <em>${NAMES[Q.pc]}</em> <span class="label">${Q.found.length} of ${Q.targets.length}</span>`
-  if (D() === 'oct') return `Tap an octave of <em>${SHORT[Q.pc]}</em>, above or below`
-  if (D() === 'int') return `Tap the <em>${Q.label}</em> above ${SHORT[Q.pc]}`
-  if (D() === 'scale') return `${SHORT[Q.pc]} major scale: tap degree <em>${DEGREES[Q.step]}</em>`
-}
-
-function tapFret(s, f) {
-  if (busy || D() === 'name') return
-  const m = midiAt(s, f), ms = performance.now() - Q.t0
-  if (D() === 'find') {
-    const hit = Q.targets.find((p) => p.s === s && p.f === f)
-    if (!hit) { Q.wrong++; flash(s, f); sub(`That is ${NAMES[m % 12]}.`, 'bad'); return }
-    if (Q.found.some((p) => p.s === s && p.f === f)) return
-    Q.found.push(hit); Q.marks.push({ s, f, cls: 'ok', txt: SHORT[Q.pc] })
-    if (Q.found.length === Q.targets.length) {
-      record(Q.pc, Q.wrong === 0, ms / Q.targets.length)
-      sub(Q.wrong ? `All found, ${Q.wrong} wrong tap${Q.wrong > 1 ? 's' : ''}.` : `All found in ${(ms / 1000).toFixed(1)} s.`, Q.wrong ? 'bad' : 'good')
-      render(); return next(1300)
-    }
-    render(); return
+function later(fn, ms) { busy = true; clearTimeout(timer); timer = setTimeout(fn, ms) }
+function stageDone(delay) {
+  if (Q.then) {
+    const carry = { u: Q.u, lv: Q.lv, t0: Q.t0, wrong: Q.wrong, steps: Q.steps, hinted: Q.hinted }
+    const go = () => { busy = false; Q = Object.assign(Q.then(), carry, { found: [] }); render(); sub('') }
+    return delay ? later(go, delay) : go()
   }
-  if (D() === 'oct' || D() === 'int') {
-    const ok = Q.targets.some((p) => p.m === m)
-    record(Q.pc, ok, ms)
-    Q.marks.push({ s, f, cls: ok ? 'ok' : 'no', txt: SHORT[m % 12] })
-    Q.targets.filter((p) => !(p.s === s && p.f === f)).forEach((p) => Q.marks.push({ ...p, cls: 'hint', txt: SHORT[p.m % 12] }))
-    const d = Q.targets[0].f - Q.at.f, ds = Q.targets[0].s - Q.at.s
-    sub(ok ? `Right. The dashed dots are the same note elsewhere: learn the shape.` : `That is ${NAMES[m % 12]}. The answer is dashed.`, ok ? 'good' : 'bad')
-    render(); return next(ok ? 1600 : 2600)
+  const ms = (performance.now() - Q.t0) / Math.max(1, Q.steps), ok = Q.wrong === 0 && !Q.hinted
+  record(Q.lv, Q.u, ok, ms)
+  const head = ok ? `Right · ${(ms / 1000).toFixed(1)} s each.` : Q.hinted && !Q.wrong ? 'Done with a hint.' : Q.kind === 'pick' ? `It is ${Q.options.find((o) => o.v === Q.answer).label}.` : `${Q.wrong} wrong tap${Q.wrong > 1 ? 's' : ''}.`
+  sub(`${head} ${Q.after || ''}`, ok ? 'good' : 'bad'); render()
+  later(ask, ok ? (Q.after ? 1800 : 900) : 2800)
+}
+function tap(s, f) {
+  if (busy || !Q || Q.kind !== 'tap' || S.mode === 'instr') return
+  if (Q.win && (f < Q.win[0] || f > Q.win[1])) { sub(`Stay inside frets ${Q.win[0]}–${Q.win[1]}.`, 'bad'); return }
+  if (Q.found.some((p) => p.s === s && p.f === f) || Q.marks.some((m) => m.s === s && m.f === f && m.cls === 'q')) return
+  const want = Q.ordered ? Q.targets[Q.found.length] : null
+  const hit = Q.ordered ? (want.s === s && want.f === f ? want : null) : Q.targets.find((p) => p.s === s && p.f === f)
+  if (!hit) {
+    Q.wrong++; const m = midi(s, f)
+    flash(s, f, Q.nameless ? '✕' : SHORT[m % 12])
+    sub(Q.nameless ? 'Not that one.' : Q.ordered && Q.targets.some((p) => p.s === s && p.f === f) ? `${SHORT[m % 12]} comes later.` : `That is ${NAMES[m % 12]}.`, 'bad'); return
   }
-  if (D() === 'scale') {
-    const want = Q.at.m + MAJOR[Q.step]
-    if (m !== want) { Q.wrong++; flash(s, f); sub(`That is ${NAMES[m % 12]}. Degree ${DEGREES[Q.step]} is ${NAMES[want % 12]}.`, 'bad'); return }
-    Q.marks.push({ s, f, cls: 'ok', txt: DEGREES[Q.step] })
-    Q.step++
-    if (Q.step >= MAJOR.length) {
-      record(Q.pc, Q.wrong === 0, ms / 7)
-      sub(Q.wrong ? `Scale done, ${Q.wrong} wrong tap${Q.wrong > 1 ? 's' : ''}.` : `Clean scale in ${(ms / 1000).toFixed(1)} s.`, Q.wrong ? 'bad' : 'good')
-      render(); return next(1600)
-    }
-    sub(''); render()
-  }
+  Q.found.push(hit); Q.steps++; Q.marks.push({ s, f, cls: 'ok', txt: hit.txt })
+  if (Q.any || Q.found.length === Q.targets.length) { render(); stageDone(Q.then ? 700 : 0) } else { sub(''); render() }
 }
-function tapName(pc) {
-  if (busy || D() !== 'name') return
-  const right = Q.at.m % 12, ok = pc === right, ms = performance.now() - Q.t0
-  record(right, ok, ms, Q.at.s)
-  Q.marks = [{ ...Q.at, cls: ok ? 'ok' : 'no', txt: SHORT[right] }]
-  Q.answered = { pc, right }
-  sub(ok ? `${NAMES[right]} · ${(ms / 1000).toFixed(1)} s` : `It is ${NAMES[right]}: fret ${Q.at.f} on the ${tun()[Q.at.s][0]} string.`, ok ? 'good' : 'bad')
-  render(); next(ok ? 700 : 2000)
+function choose(v) {
+  if (busy || !Q || Q.kind !== 'pick') return
+  const ok = v === Q.answer; Q.steps++; if (!ok) Q.wrong++
+  Q.chosen = v; if (Q.reveal) Q.marks = Q.reveal()
+  render()
+  if (Q.then) { sub(ok ? 'Right.' : `It is ${Q.options.find((o) => o.v === Q.answer).label}.`, ok ? 'good' : 'bad'); stageDone(ok ? 600 : 1800) } else stageDone()
 }
-function flash(s, f) {
-  const mark = { s, f, cls: 'no', txt: SHORT[midiAt(s, f) % 12] }
-  Q.marks.push(mark); render()
-  setTimeout(() => { Q.marks = Q.marks.filter((x) => x !== mark); render() }, 700)
+function flash(s, f, txt) {
+  const mark = { s, f, cls: 'no', txt }; Q.marks.push(mark); render()
+  setTimeout(() => { if (Q) { Q.marks = Q.marks.filter((x) => x !== mark); render() } }, 700)
 }
-function skip() {
+function showMe() {
+  if (S.mode === 'instr') return
   if (!Q || busy) return
-  record(Q.pc, false, performance.now() - Q.t0, Q.at?.s)
-  if (D() === 'name') Q.marks = [{ ...Q.at, cls: 'hint', txt: SHORT[Q.pc] }]
-  else if (D() === 'find' || D() === 'oct' || D() === 'int') Q.targets.forEach((p) => Q.marks.push({ ...p, cls: 'hint', txt: SHORT[p.m % 12] }))
-  else if (D() === 'scale') for (let k = Q.step; k < MAJOR.length; k++) {
-    const p = positions(tun().map((_, i) => i)).filter((x) => x.m === Q.at.m + MAJOR[k]).sort((a, b) => Math.abs(a.f - Q.at.f) - Math.abs(b.f - Q.at.f))[0]
-    if (p) Q.marks.push({ ...p, cls: 'hint', txt: DEGREES[k] })
+  Q.wrong++
+  if (Q.kind === 'pick') { Q.chosen = Q.answer; if (Q.reveal) Q.marks = Q.reveal() }
+  else Q.targets.filter((p) => !Q.found.includes(p)).forEach((p) => Q.marks.push({ ...p, cls: 'hint', txt: p.txt }))
+  render(); sub('Here it is. Study it; it comes back soon.', 'bad')
+  if (Q.then) { later(() => { stageDone() }, 2600); busy = true } else {
+    record(Q.lv, Q.u, false, performance.now() - Q.t0); later(ask, 3000)
   }
-  sub('Here it is. Study it, it comes back soon.', 'bad'); render(); next(2600)
+}
+function hint() { if (!Q || busy || !Q.hint) return; Q.hinted = true; Q.marks.push(...Q.hint()); render(); sub('Landmarks on this string. A hint counts as a miss for progress.') }
+
+/* ---------- with instrument ---------- */
+let T = null
+function bpmKey() { return `${S.inst}:${level().id}` }
+const bpm = () => S.bpm[bpmKey()] || 55
+function newTask() {
+  const lv = level()
+  if (lv.instr) T = lv.instr()
+  else { const q = lv.make(pickUnit(lv)); T = { text: q.instr, show: q.marks.filter((m) => m.cls === 'q'), reveal: q.targets.map((p) => ({ ...p, cls: 'hint' })), win: q.win } }
+  T.revealed = false; Q = null; render(); sub('')
+}
+function grade(g) {
+  const k = bpmKey()
+  if (g === 'clean') { S.clean[k] = (S.clean[k] || 0) + 1; if (S.clean[k] >= 2) { S.bpm[k] = Math.min(200, bpm() + 5); S.clean[k] = 0; banner(`Two clean runs: now ${S.bpm[k]} bpm.`) } }
+  else { S.clean[k] = 0; if (g === 'missed') S.bpm[k] = Math.max(40, bpm() - 5) }
+  save(); newTask()
+}
+let ac = null, metroTimer = 0, nextT = 0, beatN = 0, metroOn = false
+function clickAt(t, accent) {
+  const o = ac.createOscillator(), g = ac.createGain()
+  o.frequency.value = accent ? 1760 : 1100; g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05)
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.06)
+  const n = beatN % 4; setTimeout(() => document.querySelectorAll('.beat').forEach((b, i) => b.classList.toggle('on', i === n)), Math.max(0, (t - ac.currentTime) * 1000))
+}
+function sched() { while (nextT < ac.currentTime + 0.12) { clickAt(nextT, beatN % 4 === 0); nextT += 60 / bpm(); beatN++ } }
+function metro(on) {
+  metroOn = on; clearInterval(metroTimer)
+  if (on) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); nextT = ac.currentTime + 0.1; beatN = 0; metroTimer = setInterval(sched, 25) }
+  else document.querySelectorAll('.beat').forEach((b) => b.classList.remove('on'))
+  $('#metroGo').textContent = on ? 'Stop click' : 'Start click'; $('#metroGo').setAttribute('aria-pressed', on)
 }
 
 /* ---------- render ---------- */
-function render() {
-  $('#tabs').innerHTML = DRILLS.map((d) => `<button data-drill="${d.id}" aria-pressed="${D() === d.id}">${d.title}</button>`).join('')
-  document.querySelectorAll('[data-inst]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.inst === S.inst))
-  $('#strings').innerHTML = tun().map(([n], i) => `<button class="chip" data-str="${i}" aria-pressed="${active().includes(i)}">${n}</button>`).join('')
-  $('#naturals').setAttribute('aria-pressed', S.naturals); $('#names').setAttribute('aria-pressed', S.names)
-  $('#modePath').setAttribute('aria-pressed', S.path); $('#modeFree').setAttribute('aria-pressed', !S.path)
-  $('#tabs').hidden = S.path; $('#manual').hidden = S.path; $('#levelPanel').hidden = !S.path
-  if (S.path) {
-    const req = units(), ready = req.filter(learned).length, [need, maxMs] = PASS[D()]
-    $('#levelNum').textContent = `Level ${S.level[S.inst] + 1} of ${LEVELS[S.inst].length}`
-    $('#levelTitle').textContent = levelLabel(S.level[S.inst])
-    $('#lvFill').style.width = `${(ready / req.length) * 100}%`
-    $('#levelHow').textContent = `${ready} of ${req.length} notes learned. Learned = ${need} right in a row, each under ${maxMs / 1000} s. Learned notes stay learned.`
-    $('#lvBack').disabled = S.level[S.inst] === 0; $('#lvSkip').disabled = S.level[S.inst] === LEVELS[S.inst].length - 1
+const vertical = matchMedia('(max-width: 640px)')
+function neckHtml(marks, win) {
+  const n = nStr(), F = FRETS, v = vertical.matches
+  const cell = (s, f) => {
+    const mk = marks.filter((x) => x.s === s && x.f === f).at(-1)
+    const nm = S.names ? `<span class="dot name">${SHORT[midi(s, f) % 12]}</span>` : ''
+    const sw = S.inst === 'bass' ? 1.5 + s * -0.35 + 1.1 : 1.6 - s * 0.2
+    const inWin = win && f >= win[0] && f <= win[1]
+    return `<button class="cell ${f === 0 ? 'open' : ''} ${inWin ? 'win' : ''}" style="--sw:${sw.toFixed(1)}px" data-s="${s}" data-f="${f}" aria-label="${strName(s)} fret ${f}">${mk ? `<span class="dot ${mk.cls}">${mk.txt}</span>` : nm}</button>`
   }
-  if (!Q) return
-  $('#prompt').innerHTML = promptHtml()
-
-  const strs = tun(), act = active()
-  let h = `<span></span>` + Array.from({ length: FRETS + 1 }, (_, f) => `<span class="fnum ${MARKS.includes(f) ? 'mk' : ''}">${f}</span>`).join('')
-  strs.forEach(([n, open], s) => {
-    const dim = !act.includes(s) && (D() === 'name' || D() === 'find')
-    h += `<span class="sname" style="opacity:${dim ? .35 : 1}">${n}</span>`
-    for (let f = 0; f <= FRETS; f++) {
-      const mk = Q.marks.filter((x) => x.s === s && x.f === f).at(-1)
-      const nm = S.names ? `<span class="dot name">${SHORT[(open + f) % 12]}</span>` : ''
-      const sw = S.inst === 'bass' ? 1.5 + s * 0.7 : 1 + s * 0.35
-      h += `<button class="cell ${f === 0 ? 'open' : ''}" style="--sw:${sw}px;opacity:${dim ? .45 : 1}" data-s="${s}" data-f="${f}" aria-label="${n} string fret ${f}">${mk ? `<span class="dot ${mk.cls}">${mk.txt}</span>` : nm}</button>`
-    }
-  })
-  $('#neck').innerHTML = h
-  $('#inlays').innerHTML = '<span></span>' + Array.from({ length: FRETS + 1 }, (_, f) => `<span>${f === 12 ? '••' : MARKS.includes(f) ? '•' : ''}</span>`).join('')
-
-  if (D() === 'name') {
-    const pcs = cfg().naturals ? NATURAL : [...Array(12).keys()]
-    $('#answers').innerHTML = pcs.map((pc) => {
-      const cls = Q.answered ? (pc === Q.answered.right ? 'ok' : pc === Q.answered.pc ? 'no' : '') : ''
-      return `<button data-pc="${pc}" class="${cls}">${SHORT[pc]}</button>`
+  const fnum = (f) => `<span class="fnum ${MARKS.includes(f) ? 'mk' : ''}">${f}${MARKS.includes(f) && v ? `<i class="mkdot"></i>` : ''}</span>`
+  let h = ''
+  if (v) {
+    h += '<span></span>' + tun().map(([nm]) => `<span class="sname">${nm}</span>`).join('')
+    for (let f = 0; f <= F; f++) { h += fnum(f); for (let s = 0; s < n; s++) h += cell(s, f) }
+  } else {
+    h += '<span></span>' + Array.from({ length: F + 1 }, (_, f) => fnum(f)).join('')
+    for (let s = n - 1; s >= 0; s--) { h += `<span class="sname">${tun()[s][0]}</span>`; for (let f = 0; f <= F; f++) h += cell(s, f) }
+  }
+  const el = $('#neck'); el.className = `neck ${v ? 'v' : 'h'}`; el.style.setProperty('--nf', F + 1); el.style.setProperty('--ns', n); el.innerHTML = h
+}
+function render() {
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === S.mode))
+  document.querySelectorAll('[data-inst]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.inst === S.inst))
+  $('#names').setAttribute('aria-pressed', S.names)
+  const lv = level(), week = S.mode === 'week', instr = S.mode === 'instr'
+  $('#levelPanel').hidden = week; $('#weekPanel').hidden = !week; $('#metroPanel').hidden = !instr
+  $('#statsPanel').hidden = instr; $('#testOut').hidden = instr
+  if (!week) {
+    const us = lv.units(), ready = us.filter((u) => learned(lv, u)).length, i = lvIndex()
+    $('#levelNum').textContent = `Level ${i + 1} of ${LEVELS.length} · ${PARTS[lv.part]}${S.done[S.inst][lv.id] ? ' · done ✓' : ''}`
+    $('#levelTitle').textContent = lv.title
+    $('#lvFill').style.width = `${(ready / us.length) * 100}%`
+    $('#levelHow').textContent = instr ? lv.how : `${lv.how} ${ready} of ${us.length} learned (${lv.need} right in a row, each under ${lv.ms / 1000} s).`
+    $('#testOut').textContent = testOut ? 'Stop test-out' : 'Test out'
+    let lh = '', part = ''
+    LEVELS.forEach((l, j) => {
+      if (l.part !== part) { part = l.part; lh += `<h4>${PARTS[part]}</h4>` }
+      const n = l.units().filter((u) => learned(l, u)).length, tot = l.units().length
+      lh += `<button data-lv="${j}" class="${j === i ? 'cur' : ''}">${j + 1}. ${l.title}<span class="st">${S.done[S.inst][l.id] ? '✓' : `${n}/${tot}`}</span></button>`
+    })
+    $('#lvlist').innerHTML = lh
+  } else {
+    const wi = weekInfo()
+    $('#weekTitle').textContent = `Week ${wi.weekNo}: ${NAMES[wi.pc]}`
+    const start = new Date(today()); start.setDate(start.getDate() - wi.dayInWeek)
+    $('#weekDays').innerHTML = Array.from({ length: 7 }, (_, k) => {
+      const d = new Date(start); d.setDate(start.getDate() + k); const key = d.toLocaleDateString('en-CA')
+      return `<span class="${S.week.days[key] ? 'on' : ''} ${key === today() ? 'today' : ''}">${'MTWTFSS'[(d.getDay() + 6) % 7]}</span>`
     }).join('')
-  } else $('#answers').innerHTML = ''
+  }
+  $('#bpm').textContent = bpm()
 
-  const avg = session.ms.length ? session.ms.reduce((a, b) => a + b, 0) / session.ms.length / 1000 : 0
-  $('#score').innerHTML = `<div><span class="label">This session</span><br><b>${session.ok}/${session.n}</b> right</div>
-    <div><span class="label">Avg time</span><br><b>${avg ? avg.toFixed(1) + ' s' : '–'}</b></div>
+  if (instr) {
+    if (!T) return
+    $('#prompt').innerHTML = T.text
+    $('#neckWrap').hidden = false
+    neckHtml([...(T.show || []), ...(T.revealed ? T.reveal : [])], T.win)
+    $('#answers').className = 'answers wide'
+    $('#answers').innerHTML = T.revealed
+      ? `<button data-g="clean">Clean</button><button data-g="almost">Almost</button><button data-g="missed">Missed</button>`
+      : `<button data-g="show">Show answer</button><button data-g="new">Another task</button>`
+    if (T.revealed && T.answer) sub(T.answer, 'good')
+    $('#tools').hidden = true
+    return
+  }
+  $('#tools').hidden = false
+  if (!Q) return
+  $('#prompt').innerHTML = Q.prompt
+  $('#neckWrap').hidden = !!Q.noNeck
+  if (!Q.noNeck) neckHtml(Q.marks || [], Q.win)
+  $('#hint').hidden = !Q.hint
+  $('#answers').className = `answers ${Q.wide ? 'wide' : ''}`
+  $('#answers').innerHTML = Q.kind === 'pick' ? Q.options.map((o) => {
+    const cls = Q.chosen !== undefined ? (o.v === Q.answer ? 'ok' : o.v === Q.chosen ? 'no' : '') : ''
+    return `<button data-pick="${o.v}" class="${cls}" ${o.title ? `title="${o.title}"` : ''}>${o.label}</button>`
+  }).join('') : ''
+  const pc = session.n ? Math.round((session.ok / session.n) * 100) : 0
+  $('#score').innerHTML = `<div><span class="label">This session</span><br><b>${session.ok}/${session.n}</b> right (${pc}%)</div>
     <div><span class="label">Streak</span><br><b>${session.streak}</b> (best ${session.best})</div>`
-  const us = units().sort((a, b) => weakness(b) - weakness(a))
-  $('#weak').innerHTML = us.length ? us.map((u) => {
-    const { h: l, learned: done } = stat(u.pc, u.s), nm = `${SHORT[u.pc]}${u.s === null ? '' : `<small> on ${tun()[u.s][0]}</small>`}${done ? ' ✓' : ''}`
-    if (!l.length) return `<div><b>${nm}</b><small>new</small><span class="bar"><i style="width:0"></i></span></div>`
-    const acc = l.reduce((a, r) => a + r[0], 0) / l.length
-    const ok = l.filter((r) => r[0]), t = ok.length ? ok.reduce((a, r) => a + r[1], 0) / ok.length / 1000 : null
-    return `<div><b>${nm}</b><small>${Math.round(acc * 100)}% · ${t ? t.toFixed(1) + ' s' : '–'}</small>
+  const us = lv.units().slice().sort((a, b) => weakness(lv, b) - weakness(lv, a))
+  $('#units').innerHTML = us.map((u) => {
+    const { h, learned: done } = stat(lv, u)
+    if (!h.length) return `<div><b>${lv.label(u)}</b><small>new</small><span class="bar"><i style="width:0"></i></span></div>`
+    const acc = h.reduce((a, r) => a + r[0], 0) / h.length
+    return `<div class="${done ? 'done' : ''}"><b>${lv.label(u)}${done ? ' ✓' : ''}</b><small>${Math.round(acc * 100)}% of ${h.length}</small>
       <span class="bar"><i style="width:${acc * 100}%;background:${acc >= .9 ? 'var(--good)' : acc >= .6 ? 'var(--hint)' : 'var(--bad)'}"></i></span></div>`
-  }).join('') : '<small class="sub">No answers yet in this drill.</small>'
+  }).join('')
 }
 
+/* ---------- input ---------- */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return
   const d = b.dataset
-  if (d.drill) { S.drill = d.drill; save(); newQ() }
-  else if (d.inst) { S.inst = d.inst; save(); newQ() }
-  else if (d.str !== undefined) {
-    const i = Number(d.str), cur = S.strings[S.inst]
-    S.strings[S.inst] = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]
-    if (!S.strings[S.inst].length) S.strings[S.inst] = [i]
-    save(); newQ()
-  }
-  else if (b.id === 'naturals') { S.naturals = !S.naturals; save(); newQ() }
+  if (d.mode) { S.mode = d.mode; testOut = null; if (d.mode !== 'instr') metro(false); save(); ask() }
+  else if (d.inst) { S.inst = d.inst; testOut = null; save(); ask() }
+  else if (d.lv !== undefined) { S.cur[S.inst] = Number(d.lv); testOut = null; $('#levels').open = false; save(); ask() }
+  else if (d.pick !== undefined) { const o = Q?.options.find((x) => String(x.v) === d.pick); if (o) choose(o.v) }
+  else if (d.s !== undefined) tap(Number(d.s), Number(d.f))
+  else if (d.g) { if (d.g === 'show') { T.revealed = true; render() } else if (d.g === 'new') newTask(); else grade(d.g) }
   else if (b.id === 'names') { S.names = !S.names; save(); render() }
-  else if (b.id === 'modePath') { S.path = true; save(); newQ() }
-  else if (b.id === 'modeFree') { S.path = false; S.drill = D(); save(); newQ() }
-  else if (b.id === 'lvBack') { setLevel(S.level[S.inst] - 1, 'Back one level.'); newQ() }
-  else if (b.id === 'lvSkip') { setLevel(S.level[S.inst] + 1, 'Skipped ahead.'); newQ() }
-  else if (b.id === 'skip') skip()
-  else if (b.id === 'reset') { units().forEach((u) => delete S.stats[unitKey(u.pc, u.s)]); save(); render() }
-  else if (d.pc !== undefined) tapName(Number(d.pc))
-  else if (d.s !== undefined) tapFret(Number(d.s), Number(d.f))
+  else if (b.id === 'skip') showMe()
+  else if (b.id === 'hint') hint()
+  else if (b.id === 'testOut') {
+    if (testOut) { testOut = null; ask(); return }
+    const n = Math.min(12, Math.max(6, level().units().length)); testOut = { left: n }
+    banner(`Test-out: ${n} in a row with no mistakes and it's done.`); ask()
+  }
+  else if (b.id === 'reset') { level().units().forEach((u) => delete S.stats[ukey(level(), u)]); delete S.done[S.inst][level().id]; save(); render() }
+  else if (b.id === 'metroGo') metro(!metroOn)
+  else if (b.id === 'bpmUp' || b.id === 'bpmDown') { S.bpm[bpmKey()] = Math.max(40, Math.min(200, bpm() + (b.id === 'bpmUp' ? 5 : -5))); save(); render() }
 })
 document.addEventListener('keydown', (e) => {
-  if (D() !== 'name' || e.metaKey || e.ctrlKey) return
-  const k = e.key.toUpperCase(), base = 'C D EF G A B'.indexOf(k)
-  if (base >= 0 && k.trim()) { const pc = (base + (e.shiftKey ? 1 : 0)) % 12; if (allowedPc(pc)) tapName(pc) }
+  if (!Q || Q.kind !== 'pick' || !Q.notes || e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.key.toUpperCase(), base = LETTER_PC['CDEFGAB'.indexOf(k)]
+  if (k.length === 1 && base !== undefined) { const pc = mod12(base + (e.shiftKey ? 1 : 0)); if (Q.options.some((o) => o.v === pc)) choose(pc) }
 })
-newQ()
+vertical.addEventListener('change', render)
+ask()
 </script>
 </body>
 </html>
