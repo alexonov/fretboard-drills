@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<meta name="theme-color" content="#0e6b66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Rhythm Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js"></script>
+<style>
+/* Layout: mode tabs, level card, the bar in notation, then either a tap pad (phone) or a step grid (laptop), then the timing picture. */
+:root {
+  --bg: #eef0ec; --surface: #ffffff; --ink: #1a1f1d; --muted: #5d6662; --line: #d5dad5;
+  --accent: #0e6b66; --accent-ink: #ffffff; --good: #1f7a3a; --bad: #b42318; --hint: #b45309; --paper: #ffffff;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #111513; --surface: #1a1f1d; --ink: #e8ece9; --muted: #98a29d; --line: #2d3431;
+  --accent: #4fb3a8; --accent-ink: #0a1413; --good: #4cc276; --bad: #f97066; --hint: #f5a524; --paper: #f4f1ea; color-scheme: dark } }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45 }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: max(14px, env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px }
+.wrap > * { min-width: 0 }
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
+header h1 { font-family: var(--display); font-weight: 700; font-size: 2.2rem; margin: 0; line-height: 1 }
+header a { color: var(--accent); font-size: .9rem }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600 }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.spacer { flex: 1 }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; touch-action: manipulation }
+button:hover { border-color: var(--accent) }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button:disabled { opacity: .45; cursor: default }
+button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+button.chip { border-radius: 999px; padding: 4px 12px; font-size: .9rem }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.tabs button { font-family: var(--display); font-size: 1.15rem; font-weight: 600; padding: 6px 14px }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px }
+.lvtitle { font-family: var(--display); font-size: 1.45rem; font-weight: 700; line-height: 1.1 }
+.sub { color: var(--muted); min-height: 1.4em; font-size: .95rem }
+.sub.good { color: var(--good) } .sub.bad { color: var(--bad) }
+.dots { display: flex; gap: 5px } .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line) } .dots i.on { background: var(--good) }
+details summary { cursor: pointer; font-weight: 600 }
+.lvlist { display: grid; gap: 4px; margin-top: 8px }
+.lvlist button { text-align: left; display: flex; gap: 8px; padding: 6px 10px }
+.lvlist button .st { margin-left: auto; color: var(--muted); font-size: .85rem }
+.lvlist button.cur { border: 2px solid var(--accent) }
+.score { background: var(--paper); border-radius: 10px; padding: 4px 0; overflow: hidden; min-height: 140px }
+.score svg { display: block; margin: 0 auto }
+.bpm { font-family: var(--display); font-size: 1.6rem; font-weight: 700; min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums }
+.beats { display: flex; gap: 8px; justify-content: center }
+.beats i { width: 18px; height: 18px; border-radius: 50%; background: var(--line); transition: background .05s }
+.beats i.count { background: var(--hint) } .beats i.on { background: var(--accent) }
+.pad { width: 100%; height: 170px; border-radius: 16px; font-family: var(--display); font-size: 2.4rem; font-weight: 700; letter-spacing: .1em;
+  background: var(--surface); border: 2px solid var(--accent); color: var(--accent); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.pad.hit { background: var(--accent); color: var(--accent-ink) }
+.grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; user-select: none; -webkit-user-select: none; touch-action: none }
+.grid .cnt { text-align: center; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.grid .cnt.beat { color: var(--ink); font-weight: 700 }
+.grid .cell { height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; position: relative }
+.grid .cell.b0 { border-left: 2px solid var(--muted) }
+.grid .note { position: absolute; top: 6px; bottom: 6px; left: 2px; border-radius: 6px; background: var(--accent); z-index: 1; pointer-events: none }
+.grid .note.ok { background: var(--good) } .grid .note.no { background: var(--bad) }
+.grid .note.want { background: transparent; border: 2px dashed var(--hint) }
+.timeline svg { width: 100%; height: auto; display: block }
+.banner { background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 10px 14px; font-family: var(--display); font-size: 1.4rem; font-weight: 700 }
+footer { color: var(--muted); font-size: .85rem }
+footer p { margin: 0 0 6px }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Rhythm Reader</h1><a href="../">Fretboard Drills →</a></header>
+
+  <div class="row tabs"><button data-mode="tap">Tap it</button><button data-mode="roll">Program it</button></div>
+
+  <section class="panel">
+    <div class="row"><span class="label" id="lvNum"></span><span class="spacer"></span><span class="dots" id="streak"></span></div>
+    <div class="lvtitle" id="lvTitle"></div>
+    <div class="sub" id="lvHow"></div>
+    <details id="levels"><summary>All levels</summary><div class="lvlist" id="lvlist"></div></details>
+  </section>
+  <div class="banner" id="banner" role="status" hidden></div>
+
+  <div class="score" id="score"></div>
+
+  <section class="panel">
+    <div class="row">
+      <button id="slower" aria-label="slower">−</button><span class="bpm" id="bpm"></span><button id="faster" aria-label="faster">+</button><span class="label">bpm</span>
+      <span class="spacer"></span>
+      <button class="chip" id="clickToggle">Click in the bar</button>
+    </div>
+    <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <div id="tapUI" class="panel">
+    <div class="row"><button class="main" id="go">Start</button><button id="listen">Play it for me</button><button id="next">New bar</button><span class="spacer"></span><button class="chip" id="calib">Calibrate</button></div>
+    <button class="pad" id="pad">TAP</button>
+    <div class="sub" id="tapMsg">Press Start: four clicks count you in, then tap each note of the bar. Laptop: any key taps.</div>
+  </div>
+
+  <div id="rollUI" class="panel" hidden>
+    <div class="grid" id="grid"></div>
+    <div class="row"><button class="main" id="check">Check</button><button id="playMine">Play mine</button><button id="playWant">Play the answer</button><button id="clear">Clear</button><button id="next2">New bar</button></div>
+    <div class="sub" id="rollMsg">Each box is a sixteenth: 1 e + a 2 e + a … Press on the box where a note starts and drag right for as long as it lasts. Press a note again to remove it.</div>
+  </div>
+
+  <div class="timeline panel" id="timeline" hidden></div>
+
+  <footer>
+    <p><b>Tap it</b>: read the bar, then tap it in time. Green is on time, orange early or late, red missed. A level is done after four clean bars in a row. "Play it for me" lets you hear the bar, but that bar won't count toward the four. Tap delay differs per phone and headphones: Calibrate once.</p>
+    <p><b>Program it</b>: work out exactly where each note starts and how long it lasts, at your own pace. It has its own level progress.</p>
+  </footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s)
+const pick = (a) => a[Math.floor(Math.random() * a.length)]
+
+/* ---------- rhythm material, in sixteenths (a 4/4 bar = 16) ---------- */
+/* A cell fills one or more beats. Tokens: length in sixteenths, r = rest, ~ = tied to the next note. */
+function cell(str, beats, starts = [0, 1, 2, 3]) {
+  return { str, beats, starts, ev: str.split(' ').map((t) => ({ d: parseInt(t), rest: t.includes('r'), tie: t.includes('~') })) }
+}
+const LEVELS = [
+  { title: 'Whole, half and quarter notes', how: 'One quarter note = one beat. A half note lasts two beats, a whole note four. Tap only where a note starts.',
+    cells: [cell('4', 1), cell('4r', 1), cell('8', 2, [0, 2]), cell('16', 4, [0]), cell('8r', 2, [0, 2])] },
+  { title: 'Eighth notes', how: 'Two eighths per beat: count "1 + 2 + 3 + 4 +". The + is the upbeat.', cells: [cell('2 2', 1)] },
+  { title: 'Eighth rests and upbeats', how: 'A rest on the beat leaves the note on the +. Feel the beat in your body, tap only the +.', cells: [cell('2r 2', 1), cell('2 2r', 1)] },
+  { title: 'Dotted notes', how: 'A dot adds half the value: a dotted quarter lasts three eighths, so the next eighth lands on the + of the next beat.',
+    cells: [cell('6 2', 2, [0, 2]), cell('12', 3, [0])] },
+  { title: 'Ties across the beat', how: 'A tie joins two notes into one: tap the first, hold through the second.', cells: [cell('2 2~', 1), cell('4~', 1, [0, 1, 2])] },
+  { title: 'Sixteenth notes', how: 'Four per beat: count "1 e + a". Start slow.', cells: [cell('1 1 1 1', 1), cell('2 1 1', 1), cell('1 1 2', 1)] },
+  { title: 'Dotted eighth and sixteenth', how: 'Dotted eighth = three sixteenths: "1 . . a". The short note lands on the a, right before the next beat.', cells: [cell('3 1', 1), cell('1 3', 1)] },
+  { title: 'Syncopated sixteenths', how: 'Notes on the e and the a, with the beat left empty. Count all four syllables out loud.',
+    cells: [cell('1 2 1', 1), cell('1r 1 2', 1), cell('2r 1 1', 1), cell('1r 1 1 1', 1), cell('1 2 1~', 1)] },
+]
+function makeBar(li) {
+  const pool = LEVELS.slice(0, li + 1).flatMap((l) => l.cells), fresh = LEVELS[li].cells
+  for (let tries = 0; tries < 200; tries++) {
+    const cells = []; let b = 0, tieIn = false, ok = true
+    while (b < 4) {
+      let cand = pool.filter((c) => c.starts.includes(b) && b + c.beats <= 4 && !(tieIn && c.ev[0].rest) && !(b + c.beats === 4 && c.ev.at(-1).tie))
+      if (!cand.length) { ok = false; break }
+      const fc = cand.filter((c) => fresh.includes(c))
+      const c = fc.length && Math.random() < 0.55 ? pick(fc) : pick(cand)
+      cells.push(c); tieIn = c.ev.at(-1).tie; b += c.beats
+    }
+    if (!ok) continue
+    const ev = []; let t = 0
+    cells.forEach((c) => c.ev.forEach((e) => { ev.push({ ...e, t }); t += e.d }))
+    ev.forEach((e, i) => { e.tiedIn = i > 0 && ev[i - 1].tie })
+    const onsets = ev.filter((e) => !e.rest && !e.tiedIn)
+    if (onsets.length < 2) continue
+    if (li > 0 && !cells.some((c) => fresh.includes(c))) continue
+    const key = cells.map((c) => c.str).join('|')
+    if (key === lastKey) continue
+    lastKey = key
+    // notes with their full length (ties merged)
+    const notes = onsets.map((e) => { let len = e.d, i = ev.indexOf(e); while (ev[i].tie) { i++; len += ev[i].d } return { s: e.t, len } })
+    return { ev, notes, key }
+  }
+}
+let lastKey = ''
+
+/* ---------- state ---------- */
+const KEY = 'rhythmreader'
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null } catch { return null } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} }
+const S = load() || { v: 1, mode: 'tap', cur: { tap: 0, roll: 0 }, prog: { tap: {}, roll: {} }, bpm: { tap: 70, roll: 70 }, lat: 0, clickInBar: true }
+if (navigator.storage?.persist) navigator.storage.persist().catch(() => {})
+const NEED = 4
+const li = () => S.cur[S.mode]
+const prog = (m = S.mode, i = li()) => (S.prog[m][i] = S.prog[m][i] || { streak: 0, done: false })
+let bar = null, heard = false
+
+/* ---------- audio ---------- */
+let ac = null
+function audio() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); return ac }
+function blip(t, freq, len = 0.05, vol = 0.5, type = 'sine') {
+  const o = ac.createOscillator(), g = ac.createGain()
+  o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len)
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.02)
+}
+const click = (t, accent) => blip(t, accent ? 1760 : 1100, 0.04, 0.45)
+function bassNote(t, len) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 98
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.01); g.gain.setValueAtTime(0.7, t + Math.max(0.02, len - 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.02)
+}
+/* the audio clock time the listener hears right now */
+function heardNow() {
+  const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null
+  if (ts && ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (performance.now() - ts.performanceTime) / 1000
+  return ac.currentTime - (ac.outputLatency || ac.baseLatency || 0)
+}
+function lightBeat(t, k, cls) {
+  setTimeout(() => document.querySelectorAll('#beats i').forEach((b, i) => { b.className = i === k ? cls : '' }), Math.max(0, (t - heardNow()) * 1000))
+}
+const bpm = () => S.bpm[S.mode]
+/* count-in of 4, then the bar. Returns the bar's start time. */
+function schedule({ notes = null, clickBar = S.clickInBar }) {
+  audio(); const spb = 60 / bpm(), t0 = ac.currentTime + 0.2
+  for (let k = 0; k < 4; k++) { click(t0 + k * spb, k === 0); lightBeat(t0 + k * spb, k, 'count') }
+  const start = t0 + 4 * spb
+  for (let k = 0; k < 4; k++) { if (clickBar) click(start + k * spb, k === 0); lightBeat(start + k * spb, k, 'on') }
+  lightBeat(start + 4 * spb, -1, '')
+  if (notes) notes.forEach((n) => bassNote(start + (n.s * spb) / 4, Math.max(0.06, (n.len * spb) / 4 - 0.03)))
+  return { start, spb, end: start + 4 * spb }
+}
+
+/* ---------- notation ---------- */
+const DUR = { 16: 'w', 12: 'hd', 8: 'h', 6: 'qd', 4: 'q', 3: '8d', 2: '8', 1: '16' }
+let barColors = []
+function drawBar(colors = barColors) {
+  barColors = colors
+  const el = $('#score'); el.innerHTML = ''
+  if (!window.Vex) { el.textContent = 'Notation needs an internet connection the first time.'; return }
+  const VF = Vex.Flow, w = Math.min(Math.max(el.clientWidth, 300), 620)
+  const r = new VF.Renderer(el, VF.Renderer.Backends.SVG); r.resize(w, 140); const ctx = r.getContext()
+  const stave = new VF.Stave(6, 20, w - 12); stave.addClef('bass').addTimeSignature('4/4').setContext(ctx).draw()
+  let oi = -1
+  const notes = bar.ev.map((e) => {
+    const n = new VF.StaveNote({ clef: 'bass', keys: ['d/3'], duration: DUR[e.d] + (e.rest ? 'r' : ''), auto_stem: true })
+    if ([12, 6, 3].includes(e.d)) VF.Dot.buildAndAttach([n], { all: true })
+    if (!e.rest && !e.tiedIn) oi++
+    const c = e.rest ? null : colors[oi]
+    if (c) { const st = { fillStyle: c, strokeStyle: c }; n.setStyle(st); n.setKeyStyle(0, st); n.setStemStyle(st); n.setFlagStyle(st) }
+    return n
+  })
+  const beams = VF.Beam.generateBeams(notes, { groups: [new VF.Fraction(1, 4)] })
+  const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).addTickables(notes)
+  new VF.Formatter().joinVoices([voice]).format([voice], w - 110)
+  voice.draw(ctx, stave); beams.forEach((b) => b.setContext(ctx).draw())
+  bar.ev.forEach((e, i) => { if (e.tie) new VF.StaveTie({ first_note: notes[i], last_note: notes[i + 1], first_indices: [0], last_indices: [0] }).setContext(ctx).draw() })
+}
+
+/* ---------- timing picture ---------- */
+const COUNTS = Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? String(i / 4 + 1) : ['', 'e', '+', 'a'][i % 4]))
+function drawTimeline(res) {
+  const W = 640, H = 96, x = (s) => 20 + (s / 16) * (W - 40), css = getComputedStyle(document.documentElement)
+  const col = (k) => css.getPropertyValue(`--${k}`).trim()
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your taps against the written rhythm">`
+  for (let i = 0; i <= 16; i++) h += `<line x1="${x(i)}" x2="${x(i)}" y1="22" y2="${H - 10}" stroke="${col('line')}" stroke-width="${i % 4 ? 1 : 2}"/>`
+  COUNTS.forEach((c, i) => { h += `<text x="${x(i)}" y="14" text-anchor="middle" font-size="12" fill="${col(i % 4 ? 'muted' : 'ink')}" font-weight="${i % 4 ? 400 : 700}">${c}</text>` })
+  bar.notes.forEach((n) => { h += `<rect x="${x(n.s)}" y="30" width="${x(n.s + n.len) - x(n.s) - 3}" height="14" rx="4" fill="${col('line')}"/><rect x="${x(n.s) - 2}" y="26" width="4" height="22" fill="${col('ink')}"/>` })
+  res.taps.forEach((tp) => { h += `<circle cx="${x(tp.pos)}" cy="70" r="7" fill="${col(tp.k === 'ok' ? 'good' : tp.k === 'off' ? 'hint' : 'bad')}"/>` })
+  h += `<text x="20" y="${H - 1}" font-size="11" fill="${col('muted')}">grey: the written notes · dots: your taps</text></svg>`
+  $('#timeline').innerHTML = h; $('#timeline').hidden = false
+}
+
+/* ---------- tap mode ---------- */
+let run = null
+function startTap(listenOnly) {
+  if (run) return
+  $('#timeline').hidden = true; drawBar([])
+  if (listenOnly) { heard = true; schedule({ notes: bar.notes, clickBar: true }); $('#tapMsg').textContent = 'Listen. This bar won\'t count toward the four.'; return }
+  const sch = schedule({})
+  run = { ...sch, taps: [] }
+  $('#tapMsg').textContent = 'Count in… then tap.'; $('#tapMsg').className = 'sub'
+  setTimeout(evaluate, (run.end - ac.currentTime) * 1000 + 450)
+}
+function tapIn() {
+  audio(); const pad = $('#pad'); pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90)
+  if (calib) return calibTap()
+  if (!run) return
+  run.taps.push(heardNow() - S.lat / 1000)
+  blip(ac.currentTime, 520, 0.03, 0.25, 'square')
+}
+function evaluate() {
+  const { start, spb, taps } = run; run = null
+  const six = spb / 4, tol = Math.min(0.13, six * 0.5), tight = Math.min(0.05, six * 0.3)
+  const used = new Set(), res = { taps: [] }
+  const per = bar.notes.map((n) => {
+    const want = start + n.s * six
+    let best = -1, bd = Infinity
+    taps.forEach((t, i) => { const d = Math.abs(t - want); if (!used.has(i) && d < bd) { bd = d; best = i } })
+    if (best >= 0 && bd <= tol) { used.add(best); const err = taps[best] - want; res.taps.push({ pos: (taps[best] - start) / six, k: Math.abs(err) <= tight ? 'ok' : 'off' }); return { hit: true, err } }
+    return { hit: false }
+  })
+  const extra = taps.filter((t, i) => !used.has(i) && t > start - tol && t < start + 16 * six + tol)
+  extra.forEach((t) => res.taps.push({ pos: (t - start) / six, k: 'extra' }))
+  const css = getComputedStyle(document.documentElement), c = (k) => css.getPropertyValue(`--${k}`).trim()
+  drawBar(per.map((p) => (!p.hit ? c('bad') : Math.abs(p.err) <= tight ? c('good') : c('hint'))))
+  drawTimeline(res)
+  const missed = per.filter((p) => !p.hit).length, clean = !missed && !extra.length
+  const errs = per.filter((p) => p.hit).map((p) => p.err * 1000), mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 0
+  const lean = Math.abs(mean) > 25 ? ` You lean ${mean < 0 ? 'early' : 'late'} by ≈${Math.round(Math.abs(mean))} ms.` : ''
+  $('#tapMsg').textContent = clean ? `Clean!${lean}` : `${missed ? `${missed} missed` : ''}${missed && extra.length ? ', ' : ''}${extra.length ? `${extra.length} extra tap${extra.length > 1 ? 's' : ''}` : ''}. Try it again or take a new bar.${lean}`
+  $('#tapMsg').className = 'sub ' + (clean ? 'good' : 'bad')
+  result(clean)
+}
+function result(clean) {
+  const p = prog()
+  if (clean && !heard) {
+    p.streak++
+    if (p.streak >= NEED && !p.done) {
+      p.done = true
+      const nx = LEVELS.findIndex((_, j) => j > li() && !prog(S.mode, j).done)
+      if (nx >= 0) { S.cur[S.mode] = nx; banner(`Level done! Next: ${LEVELS[nx].title}.`); save(); render(); return later(newBar, 1500) }
+      banner('All levels done. Speed up the click, or turn it off in the bar.')
+    }
+    save(); render(); later(newBar, 1300); return
+  }
+  if (!clean) p.streak = 0
+  save(); render()
+}
+let laterT = 0
+function later(fn, ms) { clearTimeout(laterT); laterT = setTimeout(fn, ms) }
+
+/* calibration: tap along with 8 clicks */
+let calib = null
+function startCalib() {
+  audio(); const spb = 60 / 90, t0 = ac.currentTime + 0.3, clicks = []
+  for (let k = 0; k < 12; k++) { click(t0 + k * spb, k % 4 === 0); lightBeat(t0 + k * spb, k % 4, k < 4 ? 'count' : 'on'); if (k >= 4) clicks.push(t0 + k * spb) }
+  calib = { clicks, taps: [] }
+  $('#tapMsg').textContent = 'Calibrating: after four clicks, tap along with the next eight.'; $('#tapMsg').className = 'sub'
+  setTimeout(() => {
+    const errs = calib.taps.map((t) => { const c = calib.clicks.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a)); return t - c }).filter((e) => Math.abs(e) < 0.25).sort((a, b) => a - b)
+    calib = null
+    if (errs.length < 5) { $('#tapMsg').textContent = 'Not enough taps. Try Calibrate again.'; return }
+    S.lat = Math.round(errs[Math.floor(errs.length / 2)] * 1000); save()
+    $('#tapMsg').textContent = `Tap delay set to ${S.lat} ms. It is taken off every tap from now on.`; $('#tapMsg').className = 'sub good'
+  }, (t0 + 12 * spb - ac.currentTime) * 1000 + 500)
+}
+function calibTap() { calib.taps.push(heardNow()); blip(ac.currentTime, 520, 0.03, 0.25, 'square') }
+
+/* ---------- program-it mode ---------- */
+let mine = [], drag = null, checked = null
+function drawGrid() {
+  let h = COUNTS.map((c, i) => `<span class="cnt ${i % 4 ? '' : 'beat'}">${c}</span>`).join('')
+  for (let i = 0; i < 16; i++) h += `<div class="cell ${i % 4 ? '' : 'b0'}" data-i="${i}"></div>`
+  $('#grid').innerHTML = h
+  const cells = [...document.querySelectorAll('#grid .cell')]
+  const put = (n, cls) => {
+    const a = cells[n.s], b = cells[n.s + n.len - 1], d = document.createElement('div')
+    d.className = 'note ' + cls; d.style.width = `${b.getBoundingClientRect().right - a.getBoundingClientRect().left - 4}px`; a.appendChild(d)
+  }
+  mine.forEach((n) => put(n, checked ? (checked.has(`${n.s}:${n.len}`) ? 'ok' : 'no') : ''))
+  if (checked) bar.notes.filter((n) => !mine.some((m) => m.s === n.s && m.len === n.len)).forEach((n) => put(n, 'want'))
+}
+function cellAt(x, y) { const el = document.elementFromPoint(x, y)?.closest('#grid .cell'); return el ? Number(el.dataset.i) : null }
+$('#grid').addEventListener('pointerdown', (e) => {
+  const i = cellAt(e.clientX, e.clientY); if (i === null) return
+  if (checked) { checked = null }
+  const hit = mine.find((n) => i >= n.s && i < n.s + n.len)
+  if (hit) { mine = mine.filter((n) => n !== hit); drawGrid(); return }
+  const nextStart = Math.min(16, ...mine.filter((n) => n.s > i).map((n) => n.s))
+  drag = { n: { s: i, len: 1 }, max: nextStart - i }; mine.push(drag.n); mine.sort((a, b) => a.s - b.s); drawGrid()
+  $('#grid').setPointerCapture(e.pointerId)
+})
+$('#grid').addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const i = cellAt(e.clientX, e.clientY); if (i === null) return
+  const len = Math.max(1, Math.min(drag.max, i - drag.n.s + 1))
+  if (len !== drag.n.len) { drag.n.len = len; drawGrid() }
+})
+addEventListener('pointerup', () => { drag = null })
+function checkRoll() {
+  const want = new Set(bar.notes.map((n) => `${n.s}:${n.len}`))
+  checked = new Set(mine.map((n) => `${n.s}:${n.len}`).filter((k) => want.has(k)))
+  const clean = checked.size === want.size && mine.length === want.size
+  drawGrid()
+  const wrongStart = mine.filter((n) => !bar.notes.some((w) => w.s === n.s)).length, wrongLen = mine.filter((n) => bar.notes.some((w) => w.s === n.s && w.len !== n.len)).length
+  const missing = bar.notes.filter((w) => !mine.some((n) => n.s === w.s)).length
+  $('#rollMsg').textContent = clean ? 'All right!' : [missing && `${missing} note${missing > 1 ? 's' : ''} missing (dashed)`, wrongStart && `${wrongStart} in the wrong place`, wrongLen && `${wrongLen} with the wrong length`].filter(Boolean).join(', ') + '.'
+  $('#rollMsg').className = 'sub ' + (clean ? 'good' : 'bad')
+  result(clean)
+}
+
+/* ---------- shell ---------- */
+let bannerT = 0
+function banner(t) { const b = $('#banner'); b.textContent = t; b.hidden = false; clearTimeout(bannerT); bannerT = setTimeout(() => (b.hidden = true), 5000) }
+function newBar() {
+  clearTimeout(laterT); bar = makeBar(li()); heard = false; mine = []; checked = null
+  $('#timeline').hidden = true; drawBar([]); if (S.mode === 'roll') drawGrid()
+  $('#tapMsg').textContent = 'Press Start: four clicks count you in, then tap each note of the bar. Laptop: any key taps.'; $('#tapMsg').className = 'sub'
+  $('#rollMsg').textContent = 'Each box is a sixteenth: 1 e + a 2 e + a … Press on the box where a note starts and drag right for as long as it lasts. Press a note again to remove it.'; $('#rollMsg').className = 'sub'
+}
+function render() {
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === S.mode))
+  $('#tapUI').hidden = S.mode !== 'tap'; $('#rollUI').hidden = S.mode !== 'roll'
+  const L = LEVELS[li()], p = prog()
+  $('#lvNum').textContent = `Level ${li() + 1} of ${LEVELS.length}${p.done ? ' · done ✓' : ''}`
+  $('#lvTitle').textContent = L.title; $('#lvHow').textContent = L.how
+  $('#streak').innerHTML = Array.from({ length: NEED }, (_, k) => `<i class="${k < Math.min(p.streak, NEED) ? 'on' : ''}"></i>`).join('')
+  $('#streak').title = `${Math.min(p.streak, NEED)} of ${NEED} clean bars in a row`
+  $('#lvlist').innerHTML = LEVELS.map((l, j) => `<button data-lv="${j}" class="${j === li() ? 'cur' : ''}">${j + 1}. ${l.title}<span class="st">${prog(S.mode, j).done ? '✓' : ''}</span></button>`).join('')
+  $('#bpm').textContent = bpm()
+  $('#clickToggle').setAttribute('aria-pressed', S.clickInBar)
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.id === 'pad') return
+  const d = b.dataset
+  if (d.mode) { S.mode = d.mode; save(); render(); newBar() }
+  else if (d.lv !== undefined) { S.cur[S.mode] = Number(d.lv); $('#levels').open = false; save(); render(); newBar() }
+  else if (b.id === 'go') startTap(false)
+  else if (b.id === 'listen') startTap(true)
+  else if (b.id === 'next' || b.id === 'next2') newBar()
+  else if (b.id === 'calib') startCalib()
+  else if (b.id === 'slower' || b.id === 'faster') { S.bpm[S.mode] = Math.max(40, Math.min(160, bpm() + (b.id === 'faster' ? 5 : -5))); save(); render() }
+  else if (b.id === 'clickToggle') { S.clickInBar = !S.clickInBar; save(); render() }
+  else if (b.id === 'check') checkRoll()
+  else if (b.id === 'clear') { mine = []; checked = null; drawGrid() }
+  else if (b.id === 'playMine') schedule({ notes: mine, clickBar: true })
+  else if (b.id === 'playWant') { heard = true; schedule({ notes: bar.notes, clickBar: true }) }
+})
+$('#pad').addEventListener('pointerdown', (e) => { e.preventDefault(); tapIn() })
+document.addEventListener('keydown', (e) => {
+  if (S.mode !== 'tap' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  if (e.key === 'Enter') { e.preventDefault(); if (!run) startTap(false); return }
+  if (run || calib) { e.preventDefault(); tapIn() }
+})
+let lastW = innerWidth
+addEventListener('resize', () => { if (!bar || innerWidth === lastW) return; lastW = innerWidth; drawBar(); if (S.mode === 'roll') drawGrid() })
+render(); newBar()
+</script>
+</body>
+</html>
